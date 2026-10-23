@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Alert Rules</title>
+    <link rel="stylesheet" href="../style.css" />
+    <style>
+      .rule-card {
+        background: white;
+        border: 1px solid #ccd5e0;
+        border-radius: 8px;
+        padding: 14px 16px;
+        margin-bottom: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      .rule-card h3 {
+        margin: 0 0 4px;
+        font-size: 16px;
+      }
+      .rule-card p {
+        margin: 0;
+        font-size: 13px;
+        color: #556274;
+      }
+      .rule-card.disabled {
+        opacity: 0.5;
+      }
+
+      .sev {
+        font-size: 11px;
+        font-weight: bold;
+        padding: 2px 8px;
+        border-radius: 10px;
+        color: white;
+      }
+      .sev.critical {
+        background: #d64545;
+      }
+      .sev.warning {
+        background: #e0a100;
+      }
+      .sev.info {
+        background: #2c6bc4;
+      }
+
+      /* on/off switch */
+      .switch {
+        position: relative;
+        width: 46px;
+        height: 26px;
+        flex-shrink: 0;
+      }
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+      .slider {
+        position: absolute;
+        inset: 0;
+        background: #ccd5e0;
+        border-radius: 26px;
+        cursor: pointer;
+        transition: 0.2s;
+      }
+      .slider::before {
+        content: "";
+        position: absolute;
+        width: 20px;
+        height: 20px;
+        left: 3px;
+        top: 3px;
+        background: white;
+        border-radius: 50%;
+        transition: 0.2s;
+      }
+      .switch input:checked + .slider {
+        background: #2e9e5b;
+      }
+      .switch input:checked + .slider::before {
+        transform: translateX(20px);
+      }
+
+      .section-title {
+        margin: 28px 0 12px;
+        font-size: 18px;
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+      }
+      .row .form-group {
+        flex: 1;
+      }
+      .secondary {
+        background: #6b7a8f;
+        margin-top: 12px;
+      }
+      .secondary:hover {
+        background: #556274;
+      }
+    </style>
+  </head>
+  <body>
+    <header><h1>Alert Rules</h1></header>
+
+    <main class="container">
+      <h2 class="section-title">Current Rules</h2>
+      <div id="rule-list">
+        <div class="rule-card">
+          <div>
+            <h3>Device Offline <span class="sev critical">Critical</span></h3>
+            <p>Any device · no data for 60 s</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" checked onchange="toggleRule(this)" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="rule-card">
+          <div>
+            <h3>High Temperature <span class="sev warning">Warning</span></h3>
+            <p>Bedroom Thermostat · temperature &gt; 30 °C</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" checked onchange="toggleRule(this)" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="rule-card">
+          <div>
+            <h3>High Power Usage <span class="sev info">Info</span></h3>
+            <p>Kitchen Smart Plug · power &gt; 80 W</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" checked onchange="toggleRule(this)" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <h2 class="section-title">Add New Rule</h2>
+      <form id="rule-form" onsubmit="addRule(event)">
+        <div class="form-group">
+          <label for="rule-name">Rule name</label>
+          <input id="rule-name" required placeholder="e.g. Low Humidity" />
+        </div>
+
+        <div class="form-group">
+          <label for="device">Device</label>
+          <select id="device">
+            <option>Any device</option>
+            <option>Test Smart Plug (shelly-mock-001)</option>
+            <option>Bedroom Thermostat</option>
+            <option>Kitchen Smart Plug</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <div class="form-group">
+            <label for="metric">Metric</label>
+            <select id="metric">
+              <option value="temperature">Temperature (°C)</option>
+              <option value="humidity">Humidity (%)</option>
+              <option value="power">Power (W)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="operator">Condition</label>
+            <select id="operator">
+              <option value="&gt;">Above</option>
+              <option value="&lt;">Below</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="form-group">
+            <label for="threshold">Threshold</label>
+            <input id="threshold" type="number" step="0.1" required />
+          </div>
+          <div class="form-group">
+            <label for="severity">Severity</label>
+            <select id="severity">
+              <option value="critical">Critical</option>
+              <option value="warning" selected>Warning</option>
+              <option value="info">Info</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit">Add Rule</button>
+      </form>
+
+      <button
+        type="button"
+        class="secondary"
+        onclick="window.location.href = 'alert-list.html'"
+      >
+        Back to Alerts
+      </button>
+    </main>
+
+    <script>
+      // Mock only (Inception PSPI) – rules live in the page, not saved anywhere
+      function toggleRule(checkbox) {
+        checkbox
+          .closest(".rule-card")
+          .classList.toggle("disabled", !checkbox.checked);
+      }
+
+      function addRule(event) {
+        event.preventDefault(); // stop the form reloading the page
+
+        const name = document.getElementById("rule-name").value;
+        const device = document.getElementById("device").value;
+        const metric = document.getElementById("metric").value;
+        const op = document.getElementById("operator").value;
+        const threshold = document.getElementById("threshold").value;
+        const severity = document.getElementById("severity").value;
+
+        const card = document.createElement("div");
+        card.className = "rule-card";
+        card.innerHTML = `
+          <div>
+            <h3>${name} <span class="sev ${severity}">${severity}</span></h3>
+            <p>${device} · ${metric} ${op} ${threshold}</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" checked onchange="toggleRule(this)" />
+            <span class="slider"></span>
+          </label>`;
+
+        document.getElementById("rule-list").appendChild(card);
+        event.target.reset();
+      }
+    </script>
+  </body>
+</html>
