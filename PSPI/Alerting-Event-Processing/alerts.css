@@ -1,0 +1,113 @@
+/* Alerting & Event Processing – feature card on main page */
+.fa-alerts {
+  display: block;
+  margin-top: 28px;
+  padding: 22px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #1b2a41 0%, #2b1d3a 100%);
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(23, 43, 66, 0.25);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.fa-alerts:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px rgba(23, 43, 66, 0.35);
+}
+
+.fa-alerts-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.fa-alerts-icon {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  display: grid;
+  place-items: center;
+}
+
+/* pulsing red dot = there is an active alert */
+.fa-alerts-icon::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff5a5a;
+  animation: fa-pulse 1.6s infinite;
+}
+
+@keyframes fa-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 90, 90, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(255, 90, 90, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 90, 90, 0);
+  }
+}
+
+.fa-alerts h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.fa-alerts-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #b9c3d3;
+}
+
+.fa-alerts-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.fa-stat {
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  text-align: center;
+}
+
+.fa-stat strong {
+  display: block;
+  font-size: 22px;
+}
+
+.fa-stat span {
+  font-size: 12px;
+  color: #b9c3d3;
+}
+
+.fa-stat.active strong {
+  color: #ff6b6b;
+}
+.fa-stat.ack strong {
+  color: #ffc94d;
+}
+.fa-stat.resolved strong {
+  color: #5fd38d;
+}
+
+.fa-alerts-cta {
+  margin-top: 16px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #9cc2ff;
+}

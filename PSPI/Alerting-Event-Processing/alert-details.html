@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Alert Details</title>
+    <link rel="stylesheet" href="../style.css" />
+    <style>
+      /* copy .alert-card, .alert-card.critical, .badge, .badge.active,
+         .alert-actions, .secondary from alert-list.html */
+      .history {
+        list-style: none;
+        padding: 0;
+        margin: 8px 0 0;
+        font-size: 14px;
+      }
+      .history li {
+        padding: 6px 0;
+        border-bottom: 1px solid #e3e8ef;
+      }
+    </style>
+  </head>
+  <body>
+    <header><h1>Alert Details</h1></header>
+
+    <main class="container">
+      <div class="alert-card critical">
+        <h2>Device Offline</h2>
+        <p>Device: Test Smart Plug (shelly-mock-001)</p>
+        <p>Rule: Device not reporting for 60 seconds</p>
+        <p>Severity: Critical</p>
+        <p>Triggered: 2026-10-22 14:32</p>
+        <p>Last reading: 2026-10-22 14:31</p>
+        <p>Status: <span class="badge active">Active</span></p>
+      </div>
+
+      <div class="alert-card">
+        <h2>Event History</h2>
+        <ul class="history">
+          <li>14:31 – Last heartbeat received</li>
+          <li>14:32 – No data for 60 s, alert triggered</li>
+          <li>14:32 – Notification sent</li>
+        </ul>
+      </div>
+
+      <div class="alert-actions">
+        <button type="button" onclick="acknowledgeAlert()">Acknowledge</button>
+        <button
+          type="button"
+          class="secondary"
+          onclick="window.location.href = 'alert-list.html'"
+        >
+          Back to Alerts
+        </button>
+      </div>
+    </main>
+
+    <script>
+      // Mock only (Inception PSPI)
+      function acknowledgeAlert() {
+        alert("Alert acknowledged: Device Offline");
+      }
+    </script>
+  </body>
+</html>

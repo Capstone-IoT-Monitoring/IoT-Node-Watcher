@@ -1,48 +1,94 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>IoT Node Watcher</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="./Alerting-Event-Processing/alerts.css" />
+  </head>
+  <body>
     <header>
-        <h1>IoT Node Watcher</h1>
+      <h1>IoT Node Watcher</h1>
     </header>
 
     <main class="container">
+      <section class="welcome">
+        <h2>Welcome!</h2>
+        <p>Monitor and manage your connected IoT devices from one place.</p>
+      </section>
 
-        <section class="welcome">
-            <h2>Welcome!</h2>
-            <p>
-                Monitor and manage your connected IoT devices
-                from one place.
+      <nav class="main-menu">
+        <button
+          type="button"
+          onclick="
+            window.location.href =
+              './device-monitoring-integration/device-list.html'
+          "
+        >
+          Device List
+        </button>
+
+        <button
+          type="button"
+          onclick="
+            window.location.href =
+              './device-monitoring-integration/find-devices.html'
+          "
+        >
+          Find Nearby Devices
+        </button>
+
+        <button
+          type="button"
+          onclick="
+            window.location.href =
+              './device-monitoring-integration/register-device.html'
+          "
+        >
+          Register Device
+        </button>
+      </nav>
+      <!-- Alerting & Event Processing (Wasiq) -->
+      <a class="fa-alerts" href="./Alerting-Event-Processing/alert-list.html">
+        <div class="fa-alerts-top">
+          <div class="fa-alerts-icon">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#fff"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+            </svg>
+          </div>
+          <div>
+            <h2>Alerts &amp; Events</h2>
+            <p class="fa-alerts-sub">
+              Threshold rules, offline detection, alert history
             </p>
-        </section>
+          </div>
+        </div>
 
+        <div class="fa-alerts-stats">
+          <div class="fa-stat active">
+            <strong>1</strong><span>Active</span>
+          </div>
+          <div class="fa-stat ack">
+            <strong>1</strong><span>Acknowledged</span>
+          </div>
+          <div class="fa-stat resolved">
+            <strong>1</strong><span>Resolved</span>
+          </div>
+        </div>
 
-        <nav class="main-menu">
-            <button type="button"
-                onclick="window.location.href='./device-monitoring-integration/device-list.html'">
-                Device List
-            </button>
-
-            <button type="button"
-                onclick="window.location.href='./device-monitoring-integration/find-devices.html'">
-                Find Nearby Devices
-            </button>
-
-            <button type="button"
-                onclick="window.location.href='./device-monitoring-integration/register-device.html'">
-                Register Device
-            </button>
-        </nav>
-
-
+        <div class="fa-alerts-cta">View alerts →</div>
+      </a>
     </main>
-
-</body>
+  </body>
 </html>
