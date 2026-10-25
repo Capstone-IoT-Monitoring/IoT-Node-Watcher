@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard Trends</title>
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="./dashboard.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Dashboard Trends</h1>
+    </header>
+
+    <nav class="dash-nav" aria-label="Main menu">
+      <a href="../main-page.html">Home</a>
+      <a href="./device-dashboard.html" aria-current="page">Dashboard</a>
+      <a href="../Device-Monitoring-Integration/device-list.html">Devices</a>
+      <a href="../Alerting-Event-Processing/alert-list.html">Alerts</a>
+    </nav>
+
+    <main class="dash-container">
+      <p class="dash-lead">
+        See how readings change over time. Readings are recorded hourly and
+        whenever a threshold is exceeded.
+      </p>
+
+      <!-- Mock only: everything below is hard-coded and driven by CSS
+           (:target for the device, :has() + :checked for measurement/period). -->
+      <div class="trends">
+        <!-- device targets, so ./device-trends.html#garage opens that device -->
+        <span id="living-room" class="dash-anchor"></span>
+        <span id="garage" class="dash-anchor"></span>
+        <span id="patio" class="dash-anchor"></span>
+        <span id="bedroom" class="dash-anchor"></span>
+
+        <section class="dash-controls" aria-label="Trend options">
+          <div class="dash-control">
+            <span class="dash-label">Device</span>
+            <div class="dash-chips">
+              <a href="#living-room">Living Room</a>
+              <a href="#garage">Garage</a>
+              <a href="#patio">Patio</a>
+              <a href="#bedroom">Bedroom</a>
+            </div>
+          </div>
+
+          <div class="dash-control">
+            <label for="measurement">Measurement</label>
+            <select id="measurement">
+              <option value="temperature">Temperature</option>
+              <option value="humidity">Humidity</option>
+              <option value="battery">Battery</option>
+            </select>
+          </div>
+
+          <div class="dash-control">
+            <span class="dash-label">Period</span>
+            <details class="dash-period">
+              <summary class="dash-select-btn">
+                <span class="pt pt-today">Today</span>
+                <span class="pt pt-7d">Last 7 days</span>
+                <span class="pt pt-30d">Last 30 days</span>
+                <span class="pt pt-custom">Custom range</span>
+                <span aria-hidden="true">▾</span>
+              </summary>
+
+              <div class="dash-popover">
+                <h2>Period</h2>
+                <label class="dash-option" for="p-today">
+                  <input type="radio" name="period" id="p-today" /> Today
+                </label>
+                <label class="dash-option" for="p-7d">
+                  <input type="radio" name="period" id="p-7d" checked /> Last 7 days
+                </label>
+                <label class="dash-option" for="p-30d">
+                  <input type="radio" name="period" id="p-30d" /> Last 30 days
+                </label>
+                <label class="dash-option" for="p-custom">
+                  <input type="radio" name="period" id="p-custom" /> Custom range
+                </label>
+
+                <div class="dash-custom">
+                  <div class="dash-dates">
+                    <div>
+                      <label for="start-date">Start date</label>
+                      <input type="date" id="start-date" value="2026-10-17" />
+                    </div>
+                    <div>
+                      <label for="end-date">End date</label>
+                      <input type="date" id="end-date" value="2026-10-24" />
+                    </div>
+                  </div>
+                  <p class="hint">End date must be on or after the start date.</p>
+                </div>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <!-- Device being viewed -->
+        <div class="dash-card dev dev-living-room">
+          <div class="dash-card-head"><h2>Living Room Sensor</h2><span class="dash-badge online">Online</span></div>
+          <p class="dash-updated">Last recorded 10:42 a.m.</p>
+        </div>
+        <div class="dash-card dev dev-garage">
+          <div class="dash-card-head"><h2>Garage Sensor</h2><span class="dash-badge online">Online</span></div>
+          <p class="dash-updated">Last recorded 10:41 a.m.</p>
+        </div>
+        <div class="dash-card dev dev-patio">
+          <div class="dash-card-head"><h2>Patio Sensor</h2><span class="dash-badge offline">Offline</span></div>
+          <p class="dash-updated">Last recorded 8:15 a.m.</p>
+        </div>
+        <div class="dash-card dev dev-bedroom">
+          <div class="dash-card-head"><h2>Bedroom Sensor</h2><span class="dash-badge new">New</span></div>
+          <p class="dash-updated">No readings yet</p>
+        </div>
+
+        <!-- Notices -->
+        <div class="dash-notices" role="status">
+          <p class="dash-notice warn n-patio">
+            This device is offline. Trends show readings up to 8:15 a.m.
+          </p>
+          <p class="dash-notice info n-bedroom">
+            No readings yet. The first reading is recorded on the next scan,
+            then hourly.
+          </p>
+        </div>
+
+        <!-- Results (12 hard-coded charts: 3 measurements x 4 periods) -->
+        <div class="charts">
+        <section class="dash-chart c-temperature-today m-temperature" aria-label="Temperature, Today">
+          <h2>Temperature &ndash; Today</h2>
+          <div class="tiles">
+            <div class="tile"><strong>22.1 °C</strong><span>Latest</span></div>
+            <div class="tile"><strong>19.2 °C</strong><span>Lowest</span></div>
+            <div class="tile"><strong>21.3 °C</strong><span>Average</span></div>
+            <div class="tile"><strong>23.6 °C</strong><span>Highest</span></div>
+          </div>
+          <div class="chart">
+              <div class="bar" style="--h: 66%" data-value="19.8"></div>
+              <div class="bar" style="--h: 64%" data-value="19.2"></div>
+              <div class="bar" style="--h: 68%" data-value="20.5"></div>
+              <div class="bar" style="--h: 76%" data-value="22.9"></div>
+              <div class="bar" style="--h: 79%" data-value="23.6"></div>
+              <div class="bar latest" style="--h: 74%" data-value="22.1"></div>
+          </div>
+          <div class="chart-labels"><span>00h</span><span>04h</span><span>08h</span><span>12h</span><span>16h</span><span>20h</span></div>
+          <p class="chart-caption">Temperature (°C), every 4 hours. Latest reading highlighted.</p>
+        </section>
+        <section class="dash-chart c-temperature-7d m-temperature" aria-label="Temperature, Last 7 days">
+          <h2>Temperature &ndash; Last 7 days</h2>
+          <div class="tiles">
+            <div class="tile"><strong>22.4 °C</strong><span>Latest</span></div>
+            <div class="tile"><strong>21.5 °C</strong><span>Lowest</span></div>
+            <div class="tile"><strong>22.3 °C</strong><span>Average</span></div>
+            <div class="tile"><strong>23.1 °C</strong><span>Highest</span></div>
+          </div>
+          <div class="chart">
+              <div class="bar" style="--h: 72%" data-value="21.5"></div>
+              <div class="bar" style="--h: 73%" data-value="22.0"></div>
+              <div class="bar" style="--h: 73%" data-value="21.8"></div>
+              <div class="bar" style="--h: 75%" data-value="22.6"></div>
+              <div class="bar" style="--h: 77%" data-value="23.1"></div>
+              <div class="bar" style="--h: 76%" data-value="22.9"></div>
+              <div class="bar latest" style="--h: 75%" data-value="22.4"></div>
+          </div>
+          <div class="chart-labels"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+          <p class="chart-caption">Temperature (°C), per day. Latest reading highlighted.</p>
+        </section>
+        <section class="dash-chart c-temperature-30d m-temperature" aria-label="Temperature, Last 30 days">
+          <h2>Temperature &ndash; Last 30 days</h2>
+          <div class="tiles">
+            <div class="tile"><strong>22.4 °C</strong><span>Latest</span></div>
+            <div class="tile"><strong>21.4 °C</strong><span>Lowest</span></div>
+            <div class="tile"><strong>22.0 °C</strong><span>Average</span></div>
+            <div class="tile"><strong>22.4 °C</strong><span>Highest</span></div>
+          </div>
+          <div class="chart">
+              <div class="bar" style="--h: 73%" data-value="21.9"></div>
+              <div class="bar" style="--h: 74%" data-value="22.3"></div>
+              <div class="bar" style="--h: 71%" data-value="21.4"></div>
+              <div class="bar latest" style="--h: 75%" data-value="22.4"></div>
+          </div>
+          <div class="chart-labels"><span>Wk 1</span><span>Wk 2</span><span>Wk 3</span><span>Wk 4</span></div>
+          <p class="chart-caption">Temperature (°C), per week. Latest reading highlighted.</p>
+        </section>
+        <section class="dash-chart c-temperature-custom m-temperature" aria-label="Temperature, Oct 17 – Oct 24">
+          <h2>Temperature &ndash; Oct 17 – Oct 24</h2>
+          <div class="tiles">
+            <div class="tile"><strong>22.9 °C</strong><span>Latest</span></div>
+            <div class="tile"><strong>21.2 °C</strong><span>Lowest</span></div>
+            <div class="tile"><strong>22.1 °C</strong><span>Average</span></div>
+            <div class="tile"><strong>23.1 °C</strong><span>Highest</span></div>
+          </div>
+          <div class="chart">
+              <div class="bar" style="--h: 71%" data-value="21.2"></div>
+              <div class="bar" style="--h: 72%" data-value="21.6"></div>
+              <div class="bar" style="--h: 72%" data-value="21.5"></div>
+              <div class="bar" style="--h: 73%" data-value="22.0"></div>
+              <div class="bar" style="--h: 73%" data-value="21.8"></div>
+              <div class="bar" style="--h: 75%" data-value="22.6"></div>
+              <div class="bar" style="--h: 77%" data-value="23.1"></div>
+              <div class="bar latest" style="--h: 76%" data-value="22.9"></div>
+          </div>
+          <div class="chart-labels"><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span></div>
+          <p class="chart-caption">Temperature (°C), per day. Latest reading highlighted.</p>
+        </section>
+        <section class="dash-chart c-humidity-today m-humidity" aria-label="Humidity, Today">
+          <h2>Humidity &ndash; Today</h2>
+          <div class="tiles">
+            <div class="tile"><strong>45 %</strong><span>Latest</span></div>
+            <div class="tile"><strong>42 %</strong><span>Lowest</span></div>
+            <div class="tile"><strong>46 %</strong><span>Average</span></div>
+            <div class="tile"><strong>50 %</strong><span>Highest</span></div>
+          </div>
+          <div class="chart">
+              <div class="bar" style="--h: 48%" data-value="48"></div>
+              <div class="bar" style="--h: 50%" data-value="50"></div>
+              <div class="bar" style="--h: 47%" data-value="47"></div>
+              <div class="bar" style="--h: 44%" data-value="44"></div>
+              <div class="bar" style="--h: 42%" data-value="42"></div>
+              <div class="bar latest" style="--h: 45%" data-value="45"></div>
+          </div>
+          <div class="chart-labels"><span>00h</span><span>04h</span><span>08h</span><span>12h</span><span>16h</span><span>20h</span></div>
+          <p class="chart-caption">Humidity (%), every 4 hours. Latest reading highlighted.</p>
+        </section>
+        <section class="dash-chart c-humidity-7d m-humidity" aria-label="Humidity, Last 7 days">
+          <h2>Humidity &ndash; Last 7 days</h2>
+          <div class="tiles">
+            <div class="tile"><strong>45 %</strong><span>Latest</span></div>
+            <div class="tile"><strong>41 %</strong><span>Lowest</span></div>
+            <div class="tile"><strong>44 %</strong><span>Average</span></div>
+            <div class="tile"><strong>46 %</strong><span>Highest</span></div>
+          </div>
+          <div class="chart">
+              <div class="bar" style="--h: 46%" data-value="46"></div>
+              <div class="bar" style="--h: 44%" data-value="44"></div>
+              <div class="bar" style="--h: 45%" data-value="45"></div>
+              <div class="bar" style="--h: 43%" data-value="43"></div>
+              <div class="bar" style="--h: 41%" data-value="41"></div>
+              <div class="bar" style="--h: 42%" data-value="42"></div>
+              <div class="bar latest" style="--h: 45%" data-value="45"></div>
+          </div>
+          <div class="chart-labels"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+          <p class="chart-caption">Humidity (%), per day. Latest reading highlighted.</p>
+        </section>
+        <section class="dash-chart c-humidity-30d m-humidity" aria-label="Humidity, Last 30 days">
+          <h2>Humidity &ndash; Last 30 days</h2>
+          <div class="tiles">
+            <div class="tile"><strong>45 %</strong><span>Latest</span></div>
+            <div class="tile"><strong>44 %</strong><span>Lowest</span></div>
+            <div class="tile"><strong>45 %</strong><span>Average</span></div>
+            <div class="tile"><strong>47 %</strong><span>Highest</span></div>
+          </div>
+          <div class="chart">
+              <div class="bar" style="--h: 47%" data-value="47"></div>
+              <div class="bar" style="--h: 45%" data-value="45"></div>
+              <div class="bar" style="--h: 44%" data-value="44"></div>
+              <div class="bar latest" style="--h: 45%" data-value="45"></div>
+          </div>
+          <div class="chart-labels"><span>Wk 1</span><span>Wk 2</span><span>Wk 3</span><span>Wk 4</span></div>
+          <p class="chart-caption">Humidity (%), per week. Latest reading highlighted.</p>
+        </section>
+        <section class="dash-chart c-humidity-custom m-humidity" aria-label="Humidity, Oct 17 – Oct 24">
+          <h2>Humidity &ndash; Oct 17 – Oct 24</h2>
+          <div class="tiles">
+            <div class="tile"><strong>44 %</strong><span>Latest</span></div>
+            <div class="tile"><strong>41 %</strong><span>Lowest</span></div>
+            <div class="tile"><strong>44 %</strong><span>Average</span></div>
+            <div class="tile"><strong>47 %</strong><span>Highest</span></div>
+          </div>
+          <div class="chart">
+              <div class="bar" style="--h: 47%" data-value="47"></div>
+              <div class="bar" style="--h: 46%" data-value="46"></div>
+              <div class="bar" style="--h: 44%" data-value="44"></div>
+              <div class="bar" style="--h: 45%" data-value="45"></div>
+              <div class="bar" style="--h: 43%" data-value="43"></div>
+              <div class="bar" style="--h: 41%" data-value="41"></div>
+              <div class="bar" style="--h: 42%" data-value="42"></div>
+              <div class="bar latest" style="--h: 44%" data-value="44"></div>
+          </div>
+          <div class="chart-labels"><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span></div>
+          <p class="chart-caption">Humidity (%), per day. Latest reading highlighted.</p>
+        </section>
+        <section class="dash-chart c-battery-today m-battery" aria-label="Battery, Today">
+          <h2>Battery &ndash; Today</h2>
+          <div class="tiles">
+            <div class="tile"><strong>87 %</strong><span>Latest</span></div>
+            <div class="tile"><strong>87 %</strong><span>Lowest</span></div>
+            <div class="tile"><strong>88 %</strong><span>Average</span></div>
+            <div class="tile"><strong>88 %</strong><span>Highest</span></div>
+          </div>
+          <div class="chart">
+              <div class="bar" style="--h: 88%" data-value="88"></div>
+              <div class="bar" style="--h: 88%" data-value="88"></div>
+              <div class="bar" style="--h: 88%" data-value="88"></div>
+              <div class="bar" style="--h: 87%" data-value="87"></div>
+              <div class="bar" style="--h: 87%" data-value="87"></div>
+              <div class="bar latest" style="--h: 87%" data-value="87"></div>
+          </div>
+          <div class="chart-labels"><span>00h</span><span>04h</span><span>08h</span><span>12h</span><span>16h</span><span>20h</span></div>
+          <p class="chart-caption">Battery (%), every 4 hours. Latest reading highlighted.</p>
+        </section>
+        <section class="dash-chart c-battery-7d m-battery" aria-label="Battery, Last 7 days">
+          <h2>Battery &ndash; Last 7 days</h2>
+          <div class="tiles">
+            <div class="tile"><strong>87 %</strong><span>Latest</span></div>
+            <div class="tile"><strong>87 %</strong><span>Lowest</span></div>
+            <div class="tile"><strong>90 %</strong><span>Average</span></div>
+            <div class="tile"><strong>94 %</strong><span>Highest</span></div>
+          </div>
+          <div class="chart">
+              <div class="bar" style="--h: 94%" data-value="94"></div>
+              <div class="bar" style="--h: 93%" data-value="93"></div>
+              <div class="bar" style="--h: 91%" data-value="91"></div>
+              <div class="bar" style="--h: 90%" data-value="90"></div>
+              <div class="bar" style="--h: 89%" data-value="89"></div>
+              <div class="bar" style="--h: 88%" data-value="88"></div>
+              <div class="bar latest" style="--h: 87%" data-value="87"></div>
+          </div>
+          <div class="chart-labels"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+          <p class="chart-caption">Battery (%), per day. Latest reading highlighted.</p>
+        </section>
+        <section class="dash-chart c-battery-30d m-battery" aria-label="Battery, Last 30 days">
+          <h2>Battery &ndash; Last 30 days</h2>
+          <div class="tiles">
+            <div class="tile"><strong>87 %</strong><span>Latest</span></div>
+            <div class="tile"><strong>87 %</strong><span>Lowest</span></div>
+            <div class="tile"><strong>93 %</strong><span>Average</span></div>
+            <div class="tile"><strong>99 %</strong><span>Highest</span></div>
+          </div>
+          <div class="chart">
+              <div class="bar" style="--h: 99%" data-value="99"></div>
+              <div class="bar" style="--h: 95%" data-value="95"></div>
+              <div class="bar" style="--h: 91%" data-value="91"></div>
+              <div class="bar latest" style="--h: 87%" data-value="87"></div>
+          </div>
+          <div class="chart-labels"><span>Wk 1</span><span>Wk 2</span><span>Wk 3</span><span>Wk 4</span></div>
+          <p class="chart-caption">Battery (%), per week. Latest reading highlighted.</p>
+        </section>
+        <section class="dash-chart c-battery-custom m-battery" aria-label="Battery, Oct 17 – Oct 24">
+          <h2>Battery &ndash; Oct 17 – Oct 24</h2>
+          <div class="tiles">
+            <div class="tile"><strong>88 %</strong><span>Latest</span></div>
+            <div class="tile"><strong>88 %</strong><span>Lowest</span></div>
+            <div class="tile"><strong>92 %</strong><span>Average</span></div>
+            <div class="tile"><strong>96 %</strong><span>Highest</span></div>
+          </div>
+          <div class="chart">
+              <div class="bar" style="--h: 96%" data-value="96"></div>
+              <div class="bar" style="--h: 95%" data-value="95"></div>
+              <div class="bar" style="--h: 94%" data-value="94"></div>
+              <div class="bar" style="--h: 93%" data-value="93"></div>
+              <div class="bar" style="--h: 91%" data-value="91"></div>
+              <div class="bar" style="--h: 90%" data-value="90"></div>
+              <div class="bar" style="--h: 89%" data-value="89"></div>
+              <div class="bar latest" style="--h: 88%" data-value="88"></div>
+          </div>
+          <div class="chart-labels"><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span></div>
+          <p class="chart-caption">Battery (%), per day. Latest reading highlighted.</p>
+        </section>
+        </div>
+      </div>
+
+      <div class="page-actions">
+        <a class="btn secondary" href="./device-dashboard.html">Back to Dashboard</a>
+      </div>
+    </main>
+  </body>
+</html>
