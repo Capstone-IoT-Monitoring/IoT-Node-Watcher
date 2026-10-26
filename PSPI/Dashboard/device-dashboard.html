@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Home Dashboard</title>
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="./dashboard.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Home Dashboard</h1>
+    </header>
+
+    <nav class="dash-nav" aria-label="Main menu">
+      <a href="../main-page.html">Home</a>
+      <a href="./device-dashboard.html" aria-current="page">Dashboard</a>
+      <a href="../Device-Monitoring-Integration/device-list.html">Devices</a>
+      <a href="../Alerting-Event-Processing/alert-list.html">Alerts</a>
+    </nav>
+
+    <main class="dash-container">
+      <p class="dash-lead">
+        Last recorded readings from your connected IoT Devices.
+      </p>
+
+      <section class="dash-grid" aria-label="Devices">
+        <article class="dash-card">
+          <div class="dash-card-head">
+            <h2>Living Room Sensor</h2>
+            <span class="dash-badge online">Online</span>
+          </div>
+          <div class="dash-metric">Temperature <strong>22.4 °C</strong></div>
+          <div class="dash-metric">Humidity <strong>45 %</strong></div>
+          <div class="dash-metric">Battery <strong>87 %</strong></div>
+          <p class="dash-updated">Last recorded 10:42 a.m.</p>
+          <a class="dash-btn" href="./device-trends.html#living-room">View Trends</a>
+        </article>
+
+        <article class="dash-card">
+          <div class="dash-card-head">
+            <h2>Garage Sensor</h2>
+            <span class="dash-badge online">Online</span>
+          </div>
+          <div class="dash-metric">Temperature <strong>14.1 °C</strong></div>
+          <div class="dash-metric">Humidity <strong>52 %</strong></div>
+          <div class="dash-metric">Battery <strong>64 %</strong></div>
+          <p class="dash-updated">Last recorded 10:41 a.m.</p>
+          <a class="dash-btn" href="./device-trends.html#garage">View Trends</a>
+        </article>
+
+        <article class="dash-card">
+          <div class="dash-card-head">
+            <h2>Patio Sensor</h2>
+            <span class="dash-badge offline">Offline</span>
+          </div>
+          <div class="dash-metric">Temperature <strong>—</strong></div>
+          <div class="dash-metric">Humidity <strong>—</strong></div>
+          <div class="dash-metric">Battery <strong>—</strong></div>
+          <p class="dash-updated">Last recorded 8:15 a.m.</p>
+          <a class="dash-btn" href="./device-trends.html#patio">View Trends</a>
+        </article>
+
+        <article class="dash-card">
+          <div class="dash-card-head">
+            <h2>Bedroom Sensor</h2>
+            <span class="dash-badge new">New</span>
+          </div>
+          <div class="dash-metric">Temperature <strong>—</strong></div>
+          <div class="dash-metric">Humidity <strong>—</strong></div>
+          <div class="dash-metric">Battery <strong>—</strong></div>
+          <p class="dash-updated">No readings yet</p>
+          <a class="dash-btn" href="./device-trends.html#bedroom">View Trends</a>
+        </article>
+      </section>
+
+      <p class="dash-footnote">
+        Readings are recorded on the first scan, then hourly and whenever a
+        threshold is exceeded. A device that does not respond after retries is
+        flagged Offline.
+      </p>
+    </main>
+  </body>
+</html>
