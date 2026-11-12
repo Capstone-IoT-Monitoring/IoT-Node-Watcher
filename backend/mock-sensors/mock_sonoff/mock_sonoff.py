@@ -10,7 +10,7 @@ from fastapi import FastAPI
 
 
 # MQTT configuration
-MQTT_BROKER = "localhost"
+MQTT_BROKER = "mosquitto"
 MQTT_PORT = 1883
 
 DEVICE_ID = "sonoff-mock-001"

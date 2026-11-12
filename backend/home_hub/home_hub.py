@@ -11,11 +11,11 @@ import paho.mqtt.client as mqtt
 # ==========================================
 
 # Shelly HTTP API
-SHELLY_URL = "http://localhost:8001/v2/devices/api/get"
+SHELLY_URL = "http://mock-shelly:8001/v2/devices/api/get"
 SHELLY_DEVICE_ID = "shelly-mock-001"
 
 # MQTT broker
-MQTT_BROKER = "localhost"
+MQTT_BROKER = "mosquitto"
 MQTT_PORT = 1883
 
 # Sonoff MQTT topics
@@ -23,7 +23,7 @@ SONOFF_TELEMETRY_TOPIC = "iot/sensors/+/telemetry"
 SONOFF_COMMAND_TOPIC = "iot/sensors/sonoff-mock-001/command"
 
 # Cloud receiver
-RECEIVER_URL = "http://localhost:30000/sensor"
+RECEIVER_URL = "http://16.54.235.108:8000/sensor"
 
 
 # ==========================================
