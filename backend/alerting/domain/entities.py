@@ -22,3 +22,18 @@ class AlertRule:
     threshold: float
     severity: AlertSeverity
     enabled: bool = True 
+class AlertStatus(str, Enum):
+    ACTIVE = "ACTIVE"
+    ACKNOWLEDGED = "ACKNOWLEDGED"
+    RESOLVED = "RESOLVED"
+@dataclass
+class Alert:
+    id: str
+    rule_id: str
+    device_id: str
+    title: str                         
+    message: str                       
+    value: float                       
+    severity: AlertSeverity
+    status: AlertStatus
+    raised_at: datetime

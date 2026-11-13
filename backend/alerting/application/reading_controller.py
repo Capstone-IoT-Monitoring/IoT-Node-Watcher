@@ -6,6 +6,14 @@ from pydantic import BaseModel
 from domain.entities import Reading
 
 router = APIRouter()
+from domain.alert_evaluation_engine import AlertEvaluationEngine
+from domain.entities import AlertRule, AlertSeverity
+
+SAMPLE_RULES = [   # temporary: Round C moves these into storage
+    AlertRule("r1", "High Temperature", "temp-01", "temperature", ">", 30.0, AlertSeverity.CRITICAL),
+    AlertRule("r2", "Low Temperature",  "temp-01", "temperature", "<", 5.0,  AlertSeverity.WARNING),
+]
+engine = AlertEvaluationEngine(SAMPLE_RULES)
 
 class ReadingRequest(BaseModel):
     device_id: str
@@ -22,4 +30,5 @@ def receive_reading(request: ReadingRequest):
     )
     print("Received reading:", reading)
     # Here you would typically process the reading, e.g., store it in a database or trigger alerts
-    return {"message": "Reading received", "reading": reading}
+    alerts = engine.evaluate(reading)
+    return {"alerts": alerts}
