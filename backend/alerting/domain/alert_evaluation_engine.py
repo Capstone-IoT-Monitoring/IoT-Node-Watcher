@@ -4,8 +4,10 @@ import uuid
 from domain.entities import Alert, AlertRule, AlertStatus, Reading
 
 class AlertEvaluationEngine:
-    def __init__(self, rules: list[AlertRule]):
+    def __init__(self, rules: list[AlertRule], alert_repository):
         self._rules = rules
+        self._alert_repository = alert_repository
+        # self._saved_alerts: list[Alert] = []
     def evaluate(self, reading: Reading) -> list[Alert]:
         if not self._validate(reading):
             return []
@@ -15,7 +17,11 @@ class AlertEvaluationEngine:
         alerts = []
         for rule in rules:
             if self._matches(rule, reading):
-                alerts.append(self._create_alert(rule, reading))
+                if self._is_duplicate(rule, reading.device_id):
+                    continue
+                alert = self._create_alert(rule, reading)
+                self._alert_repository.save(alert)
+                alerts.append(alert)
         return alerts
     def _validate(self, reading: Reading) -> bool:
         return bool(reading.device_id) and bool(reading.metric)
@@ -39,3 +45,5 @@ class AlertEvaluationEngine:
             raised_at=datetime.now()
 
         )
+    def _is_duplicate(self, rule: AlertRule, device_id: str) -> bool:
+        return self._alert_repository.find_active(rule.id, device_id) is not None
