@@ -1,4 +1,5 @@
 from domain.entities import AlertRule, AlertSeverity
+from domain.alert_manager import AlertManager
 from infrastructure.memory_alert_repository import MemoryAlertRepository
 from domain.alert_evaluation_engine import AlertEvaluationEngine
 SAMPLE_RULES = [   # temporary: Round C moves these into storage
@@ -7,3 +8,4 @@ SAMPLE_RULES = [   # temporary: Round C moves these into storage
 ]
 alert_repository = MemoryAlertRepository()
 engine = AlertEvaluationEngine(SAMPLE_RULES, alert_repository)
+alert_manager = AlertManager(alert_repository)
