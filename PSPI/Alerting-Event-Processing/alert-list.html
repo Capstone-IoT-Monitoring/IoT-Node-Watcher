@@ -99,68 +99,9 @@
         </select>
       </div>
 
-      <!-- Alert 1: device offline -->
-      <div class="alert-card critical" data-status="active">
-        <h2>Device Offline</h2>
-        <p>Device: Test Smart Plug (shelly-mock-001)</p>
-        <p>Rule: Device not reporting for 60 seconds</p>
-        <p>Time: 2026-10-22 14:32</p>
-        <p>Status: <span class="badge active">Active</span></p>
-        <div class="alert-actions">
-          <button type="button" onclick="acknowledgeAlert('Device Offline')">
-            Acknowledge
-          </button>
-          <button
-            type="button"
-            class="secondary"
-            onclick="window.location.href = 'alert-details.html'"
-          >
-            Details
-          </button>
-        </div>
+      <div id="alert-container">
+        <p>Loading alerts...</p>
       </div>
-
-      <!-- Alert 2: temperature threshold -->
-      <div class="alert-card warning" data-status="acknowledged">
-        <h2>High Temperature</h2>
-        <p>Device: Bedroom Thermostat</p>
-        <p>Rule: Temperature above 30 °C</p>
-        <p>Value: 31.4 °C</p>
-        <p>Time: 2026-10-22 13:05</p>
-        <p>Status: <span class="badge acknowledged">Acknowledged</span></p>
-        <div class="alert-actions">
-          <button type="button" onclick="resolveAlert('High Temperature')">
-            Resolve
-          </button>
-          <button
-            type="button"
-            class="secondary"
-            onclick="window.location.href = 'alert-details.html'"
-          >
-            Details
-          </button>
-        </div>
-      </div>
-
-      <!-- Alert 3: power threshold, already resolved -->
-      <div class="alert-card info" data-status="resolved">
-        <h2>High Power Usage</h2>
-        <p>Device: Kitchen Smart Plug</p>
-        <p>Rule: Power above 80 W</p>
-        <p>Value: 86.2 W</p>
-        <p>Time: 2026-10-21 19:47</p>
-        <p>Status: <span class="badge resolved">Resolved</span></p>
-        <div class="alert-actions">
-          <button
-            type="button"
-            class="secondary"
-            onclick="window.location.href = 'alert-details.html'"
-          >
-            Details
-          </button>
-        </div>
-      </div>
-
       <div class="page-actions">
         <button
           type="button"
@@ -196,6 +137,57 @@
           card.style.display = show ? "block" : "none";
         });
       }
+      // UML message 9 loadActiveAlerts() → message 10 GET /alerts
+      // Builds one card per alert and puts them into #alert-container
+      function renderAlerts(alerts) {
+        const container = document.getElementById("alert-container");
+
+        if (alerts.length === 0) {
+          container.innerHTML = "<p>No active alerts.</p>";
+          return;
+        }
+
+        let html = "";
+        for (let i = 0; i < alerts.length; i++) {
+          const a = alerts[i];
+          const severity = a.severity.toLowerCase(); // CRITICAL -> critical (card colour)
+          const status = a.status.toLowerCase(); // ACTIVE -> active (badge colour)
+          html +=
+            '<div class="alert-card ' +
+            severity +
+            '" data-status="' +
+            status +
+            '">';
+          html += "<h2>" + a.title + "</h2>";
+          html += "<p>Device: " + a.device_id + "</p>";
+          html += "<p>Rule: " + a.message + "</p>";
+          html += "<p>Value: " + a.value + "</p>";
+          html += "<p>Time: " + new Date(a.raised_at).toLocaleString() + "</p>";
+          html +=
+            '<p>Status: <span class="badge ' +
+            status +
+            '">' +
+            a.status +
+            "</span></p>";
+          html += "</div>";
+        }
+        container.innerHTML = html;
+      }
+      function loadActiveAlerts() {
+        fetch("http://127.0.0.1:8000/alerts")
+          .then(function (response) {
+            return response.json();
+          })
+          .then(function (data) {
+            console.log("Alerts from API:", data.alerts);
+            renderAlerts(data.alerts);
+          })
+          .catch(function (error) {
+            console.error("Could not load alerts:", error);
+          });
+      }
+
+      loadActiveAlerts(); // run once when the page opens
     </script>
   </body>
 </html>
