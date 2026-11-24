@@ -1,10 +1,11 @@
 from datetime import datetime
 import uuid
+from domain.repositories import IAlertRepository
 
 from domain.entities import Alert, AlertRule, AlertStatus, Reading
 
 class AlertEvaluationEngine:
-    def __init__(self, rules: list[AlertRule], alert_repository):
+    def __init__(self, rules: list[AlertRule], alert_repository: IAlertRepository):
         self._rules = rules
         self._alert_repository = alert_repository
         # self._saved_alerts: list[Alert] = []
