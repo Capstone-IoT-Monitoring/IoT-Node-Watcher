@@ -1,10 +1,10 @@
 import sqlite3
 from datetime import datetime
-
+from domain.repositories import IAlertRepository
 from domain.entities import Alert, AlertSeverity, AlertStatus
 
 
-class SqliteAlertRepository:
+class SqliteAlertRepository(IAlertRepository):
     def __init__(self, db_path: str = "alerting.db"):
         self._db_path = db_path
         # create the table once, if it doesn't exist yet

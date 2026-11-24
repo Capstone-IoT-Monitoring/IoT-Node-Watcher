@@ -1,15 +1,12 @@
 from datetime import datetime
 from typing import Optional
 
-from infrastructure.memory_alert_repository import MemoryAlertRepository
 from fastapi import APIRouter
 from pydantic import BaseModel
 from setup import engine
 from domain.entities import Reading
 
 router = APIRouter()
-from domain.alert_evaluation_engine import AlertEvaluationEngine
-from domain.entities import AlertRule, AlertSeverity
 
 
 class ReadingRequest(BaseModel):

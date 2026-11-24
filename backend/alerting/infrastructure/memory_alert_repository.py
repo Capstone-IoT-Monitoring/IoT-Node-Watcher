@@ -1,7 +1,8 @@
 from domain.entities import Alert
+from domain.repositories import IAlertRepository
 
 
-class MemoryAlertRepository:
+class MemoryAlertRepository(IAlertRepository):
     def __init__(self):
         self._alerts: list[Alert] = []
     def save(self, alert: Alert):
