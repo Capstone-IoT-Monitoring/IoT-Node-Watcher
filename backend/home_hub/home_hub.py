@@ -5,7 +5,6 @@ import time
 import threading
 import paho.mqtt.client as mqtt
 
-
 # ==========================================
 # Configuration
 # ==========================================
@@ -25,10 +24,53 @@ SONOFF_COMMAND_TOPIC = "iot/sensors/sonoff-mock-001/command"
 # Cloud receiver
 RECEIVER_URL = "http://16.54.235.108:8000/sensor"
 
-
 # ==========================================
 # Cloud forwarding
 # ==========================================
+
+# Stores the last forwarded normalized dict for each device_id
+last_forwarded_state: dict[str, dict] = {}
+
+NUMERIC_THRESHOLDS = {
+    "temperature_c": 0.5,
+    "humidity_pct": 0.5,
+    "power_w": 0.5,
+}
+
+STATE_FIELDS = ("switch", "online")
+
+def should_forward(current: dict) -> bool:
+    """Return True if this is the first reading, a state changed, or a metric shifted by >= 0.5."""
+    device_id = current["id"]
+    previous = last_forwarded_state.get(device_id)
+
+    # Always forward the very first reading for a device
+    if previous is None:
+        last_forwarded_state[device_id] = current.copy()
+        return True
+
+    # Always forward immediately if switch or online status changed
+    for field in STATE_FIELDS:
+        if current.get(field) != previous.get(field):
+            last_forwarded_state[device_id] = current.copy()
+            return True
+
+    # Forward if any numeric metric changed by >= 0.5
+    for field, min_delta in NUMERIC_THRESHOLDS.items():
+        curr_val = current.get(field)
+        prev_val = previous.get(field)
+
+        # Handle None -> float or float -> None transitions
+        if (curr_val is None) != (prev_val is None):
+            last_forwarded_state[device_id] = current.copy()
+            return True
+
+        if curr_val is not None and prev_val is not None:
+            if abs(curr_val - prev_val) >= min_delta:
+                last_forwarded_state[device_id] = current.copy()
+                return True
+
+    return False
 
 def forward_to_cloud(device):
     """Forward device telemetry to the cloud server."""
@@ -48,54 +90,64 @@ def forward_to_cloud(device):
     except requests.RequestException as error:
         print("[CLOUD] Forwarding failed:", error)
 
-
 # ==========================================
 # Shelly HTTP integration
 # ==========================================
 
 def poll_shelly():
-    """Continuously retrieve Shelly device measurements."""
-
+    """Continuously retrieve, normalize, and filter Shelly measurements."""
     while True:
         try:
             response = requests.post(
                 SHELLY_URL,
-                json={
-                    "ids": [SHELLY_DEVICE_ID],
-                    "select": ["status"]
-                },
+                json={"ids": [SHELLY_DEVICE_ID], "select": ["status"]},
                 timeout=5
             )
-
             response.raise_for_status()
-
             sensor_data = response.json()
 
-            if not sensor_data:
-                print("[SHELLY] No device data returned")
-
+            if not sensor_data or not isinstance(sensor_data, list):
+                print("[SHELLY] No valid device data returned:", sensor_data)
             else:
                 device = sensor_data[0]
+                status = device.get("status", {})
+                switch_status = status.get("switch:0", {})
 
-                print(
-                    "[SHELLY] Received telemetry:",
-                    device["id"]
-                )
+                if "temperature:0" in status:
+                    temp_c = float(status["temperature:0"]["tC"])
+                elif "temperature" in switch_status:
+                    temp_c = float(switch_status["temperature"]["tC"])
+                else:
+                    temp_c = None
 
-                forward_to_cloud(device)
+                normalized_data = {
+                    "id": device["id"],
+                    "name": device.get("name"),
+                    "online": bool(device.get("online", 0)),
+                    "temperature_c": temp_c,
+                    "humidity_pct": None,
+                    "switch": "on" if switch_status.get("output", False) else "off",
+                    "power_w": float(switch_status.get("apower", 0.0)),
+                }
+
+                if should_forward(normalized_data):
+                    print(f"[SHELLY] Forwarding update for {normalized_data['id']}: {normalized_data}")
+                    forward_to_cloud(normalized_data)
+                else:
+                    print(f"[SHELLY] Skipped forwarding {normalized_data['id']} (delta < 0.5)")
 
         except requests.RequestException as error:
             print("[SHELLY] Request failed:", error)
+        except (KeyError, ValueError, TypeError) as error:
+            print("[SHELLY] Unexpected payload format:", error)
 
         time.sleep(3)
-
 
 # ==========================================
 # Sonoff MQTT integration
 # ==========================================
 
 def on_connect(client, userdata, flags, reason_code, properties):
-
     if reason_code == 0:
         print("[SONOFF] Connected to MQTT broker")
 
@@ -108,43 +160,61 @@ def on_connect(client, userdata, flags, reason_code, properties):
             "[SONOFF] Subscribed to:",
             SONOFF_TELEMETRY_TOPIC
         )
-
     else:
         print("[SONOFF] MQTT connection failed:", reason_code)
 
-
 def on_message(client, userdata, message):
-    """Receive Sonoff telemetry through MQTT."""
-
+    """Receive, normalize, and filter Sonoff telemetry through MQTT."""
     try:
-        device = json.loads(
-            message.payload.decode("utf-8")
-        )
+        raw_payload = json.loads(message.payload.decode("utf-8"))
 
-        print(
-            "[SONOFF] Received telemetry:",
-            device["id"]
-        )
+        if raw_payload.get("error", 0) != 0:
+            print("[SONOFF] Device reported error:", raw_payload.get("msg"))
+            return
 
-        forward_to_cloud(device)
+        thing_list = raw_payload.get("data", {}).get("thingList", [])
+        if not thing_list:
+            print("[SONOFF] Empty thingList in payload")
+            return
 
-    except Exception as error:
+        item_data = thing_list[0]["itemData"]
+        params = item_data.get("params", {})
+
+        normalized_data = {
+            "id": item_data["deviceid"],
+            "name": item_data.get("name"),
+            "online": item_data.get("online", False),
+            "temperature_c": float(params["currentTemperature"]),
+            "humidity_pct": float(params["currentHumidity"]),
+            "switch": params.get("switch", "off"),
+            "power_w": None,
+        }
+
+        if should_forward(normalized_data):
+            print(f"[SONOFF] Forwarding update for {normalized_data['id']}: {normalized_data}")
+            forward_to_cloud(normalized_data)
+        else:
+            print(f"[SONOFF] Skipped forwarding {normalized_data['id']} (delta < 0.5)")
+
+    except (KeyError, ValueError, TypeError, json.JSONDecodeError) as error:
         print("[SONOFF] Message processing failed:", error)
-
 
 # ==========================================
 # Sonoff MQTT commands
 # ==========================================
 
-def control_sonoff(client, command):
-    """Send relay ON/OFF commands to Sonoff."""
+def control_sonoff(client, command: str):
+    """Send relay ON/OFF commands to Sonoff using eWeLink v2 params format."""
+    normalized_cmd = command.lower().strip()
 
-    if command not in ["on", "off"]:
-        print("Invalid command")
+    if normalized_cmd not in ("on", "off"):
+        print("[SONOFF] Invalid command (must be 'on' or 'off'):", command)
         return
 
     payload = {
-        "relay": command == "on"
+        "params": {
+            "switch": normalized_cmd
+        }
     }
 
     result = client.publish(
@@ -157,9 +227,8 @@ def control_sonoff(client, command):
 
     print(
         "[SONOFF] Command published:",
-        command.upper()
+        normalized_cmd.upper()
     )
-
 
 # ==========================================
 # Main Home Hub
@@ -187,7 +256,7 @@ def main():
     client.loop_start()
 
     print("\n================================")
-    print("       MOCK HOME HUB")
+    print("HOME HUB")
     print("================================")
     print("Shelly integration: HTTP polling")
     print("Sonoff integration: MQTT")
@@ -229,7 +298,6 @@ def main():
         client.disconnect()
 
         print("Home Hub stopped")
-
 
 if __name__ == "__main__":
     main()

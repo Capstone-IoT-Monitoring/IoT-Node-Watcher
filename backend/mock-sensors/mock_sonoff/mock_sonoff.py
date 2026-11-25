@@ -1,4 +1,3 @@
-
 import asyncio
 import random
 import json
@@ -13,30 +12,47 @@ from fastapi import FastAPI
 MQTT_BROKER = "mosquitto"
 MQTT_PORT = 1883
 
-DEVICE_ID = "sonoff-mock-001"
+DEVICE_ID = "10018a2b3c"
 
 TELEMETRY_TOPIC = f"iot/sensors/{DEVICE_ID}/telemetry"
 COMMAND_TOPIC = f"iot/sensors/{DEVICE_ID}/command"
 
 
-# Simulated Sonoff device
+# Simulated Sonoff device (eWeLink API v2 schema)
 device = {
-    "id": DEVICE_ID,
-    "type": "temperature_humidity",
-    "online": True,
-    "name": "Test Sonoff THR316",
-    "status": {
-        "temperature": {
-            "celsius": 24.0
-        },
-        "humidity": {
-            "percentage": 55.0
-        },
-        "relay": {
-            "output": False
-        }
+    "error": 0,
+    "msg": "",
+    "data": {
+        "thingList": [
+            {
+                "itemType": 1,
+                "itemData": {
+                    "name": "Sonoff THR316",
+                    "deviceid": DEVICE_ID,
+                    "apikey": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                    "extra": {
+                        "uiid": 181,
+                        "model": "THR316"
+                    },
+                    "online": True,
+                    "params": {
+                        "switch": "off",
+                        "currentTemperature": "24.0",
+                        "currentHumidity": "55.0",
+                        "tempUnit": 0,
+                        "sensorType": "THS01",
+                        "autoControlEnabled": 0
+                    }
+                }
+            }
+        ]
     }
 }
+
+
+def get_params() -> dict:
+    """Helper to access the nested eWeLink params dictionary."""
+    return device["data"]["thingList"]["itemData"]["params"]
 
 
 mqtt_client = mqtt.Client(
@@ -47,7 +63,6 @@ mqtt_client = mqtt.Client(
 
 def publish_telemetry():
     """Publish current device measurements."""
-
     payload = json.dumps(device)
 
     mqtt_client.publish(
@@ -63,37 +78,35 @@ def publish_telemetry():
 def on_connect(client, userdata, flags, reason_code, properties):
     if reason_code == 0:
         print("Sonoff connected to MQTT broker")
-
-        # Listen for commands from Home Hub
         client.subscribe(COMMAND_TOPIC, qos=1)
-
-        # Publish initial device state
         publish_telemetry()
 
 
 def on_message(client, userdata, message):
     """Handle commands received from Home Hub."""
-
     try:
         command = json.loads(message.payload.decode())
-
         print("Received command:", command)
 
-        relay = device["status"]["relay"]
+        params = get_params()
 
-        if "relay" in command:
-            relay["output"] = bool(command["relay"])
-
-            print(
-                "Relay state changed:",
-                "ON" if relay["output"] else "OFF"
-            )
-
-            # Immediately report updated device state
-            publish_telemetry()
-
+        # Support {"params": {"switch": "on"}}, {"switch": "on"}, or {"relay": true}
+        if "params" in command and "switch" in command["params"]:
+            new_state = command["params"]["switch"]
+        elif "switch" in command:
+            new_state = command["switch"]
+        elif "relay" in command:
+            new_state = "on" if bool(command["relay"]) else "off"
         else:
-            print("Unknown command")
+            print("Unknown command format")
+            return
+
+        if new_state in ("on", "off"):
+            params["switch"] = new_state
+            print("Relay state changed:", new_state.upper())
+            publish_telemetry()
+        else:
+            print("Invalid switch value:", new_state)
 
     except Exception as error:
         print("Command processing failed:", error)
@@ -101,38 +114,32 @@ def on_message(client, userdata, message):
 
 async def simulate_device():
     """Continuously simulate environmental measurements."""
-
-    temperature = device["status"]["temperature"]
-    humidity = device["status"]["humidity"]
+    params = get_params()
 
     while True:
+        current_temp = float(params["currentTemperature"])
+        current_hum = float(params["currentHumidity"])
 
-        # Gradual temperature fluctuations
-        temperature["celsius"] = round(
-            max(18, min(40,
-                temperature["celsius"] +
-                random.uniform(-0.2, 0.25)
-            )),
+        # Gradual temperature fluctuations (stored as string in eWeLink v2)
+        new_temp = round(
+            max(18.0, min(40.0, current_temp + random.uniform(-0.2, 0.25))),
             2
         )
+        params["currentTemperature"] = str(new_temp)
 
-        # Gradual humidity fluctuations
-        humidity["percentage"] = round(
-            max(25, min(85,
-                humidity["percentage"] +
-                random.uniform(-0.8, 0.8)
-            )),
+        # Gradual humidity fluctuations (stored as string in eWeLink v2)
+        new_hum = round(
+            max(25.0, min(85.0, current_hum + random.uniform(-0.8, 0.8))),
             2
         )
+        params["currentHumidity"] = str(new_hum)
 
         publish_telemetry()
-
         await asyncio.sleep(2)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-
     mqtt_client.on_connect = on_connect
     mqtt_client.on_message = on_message
 
@@ -144,7 +151,6 @@ async def lifespan(app: FastAPI):
     yield
 
     task.cancel()
-
     try:
         await task
     except asyncio.CancelledError:
