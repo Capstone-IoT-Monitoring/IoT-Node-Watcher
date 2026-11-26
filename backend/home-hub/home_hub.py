@@ -153,8 +153,7 @@ def normalize_shelly(device: dict) -> dict:
         "name": device.get("name"),
         "online": bool(device.get("online", 0)),
         "values": {
-            "temperature_c": temp_c,
-            "humidity_pct": None
+            "temperature_c": temp_c
         }
     }
 
