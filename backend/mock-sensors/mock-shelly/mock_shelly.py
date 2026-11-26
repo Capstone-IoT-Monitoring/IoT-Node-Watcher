@@ -41,7 +41,7 @@ async def simulate_device():
         # Simulate small voltage fluctuations
         switch["voltage"] = round(
             max(115, min(125, switch["voltage"] +
-                         random.uniform(-0.8, 0.8))),
+                        random.uniform(-0.2, 0.2))),
             2
         )
 
@@ -58,11 +58,11 @@ async def simulate_device():
             switch["apower"] / switch["voltage"], 3
         )
 
-        # Temperature changes gradually, with slight random drift
+        # Temperature changes gradually
         temperature["tC"] = round(
             max(18, min(40,
                 temperature["tC"] +
-                random.uniform(-0.15, 0.2)
+                random.uniform(-0.1, 0.1)
             )),
             2
         )

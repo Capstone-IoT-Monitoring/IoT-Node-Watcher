@@ -22,7 +22,7 @@ SONOFF_TELEMETRY_TOPIC = "iot/sensors/+/telemetry"
 SONOFF_COMMAND_TOPIC = "iot/sensors/sonoff-mock-001/command"
 
 # Cloud receiver
-RECEIVER_URL = "http://16.54.235.108:8000/sensor"
+RECEIVER_URL = "http://16.55.119.52:8000/sensor"
 
 # ==========================================
 # Cloud forwarding
@@ -34,13 +34,13 @@ last_forwarded_state: dict[str, dict] = {}
 NUMERIC_THRESHOLDS = {
     "temperature_c": 0.5,
     "humidity_pct": 0.5,
-    "power_w": 0.5,
 }
 
-STATE_FIELDS = ("switch", "online")
+STATE_FIELDS = ("online",)
+
 
 def should_forward(current: dict) -> bool:
-    """Return True if this is the first reading, a state changed, or a metric shifted by >= 0.5."""
+    """Forward the first reading, online status changes, or metric shifts >= 0.5."""
     device_id = current["id"]
     previous = last_forwarded_state.get(device_id)
 
@@ -49,13 +49,13 @@ def should_forward(current: dict) -> bool:
         last_forwarded_state[device_id] = current.copy()
         return True
 
-    # Always forward immediately if switch or online status changed
+    # Always forward immediately if online/offline status changed
     for field in STATE_FIELDS:
         if current.get(field) != previous.get(field):
             last_forwarded_state[device_id] = current.copy()
             return True
 
-    # Forward if any numeric metric changed by >= 0.5
+    # Forward if temperature or humidity changed by >= 0.5
     for field, min_delta in NUMERIC_THRESHOLDS.items():
         curr_val = current.get(field)
         prev_val = previous.get(field)
@@ -120,15 +120,7 @@ def poll_shelly():
                 else:
                     temp_c = None
 
-                normalized_data = {
-                    "id": device["id"],
-                    "name": device.get("name"),
-                    "online": bool(device.get("online", 0)),
-                    "temperature_c": temp_c,
-                    "humidity_pct": None,
-                    "switch": "on" if switch_status.get("output", False) else "off",
-                    "power_w": float(switch_status.get("apower", 0.0)),
-                }
+                normalized_data = normalize_shelly(device)
 
                 if should_forward(normalized_data):
                     print(f"[SHELLY] Forwarding update for {normalized_data['id']}: {normalized_data}")
@@ -142,6 +134,29 @@ def poll_shelly():
             print("[SHELLY] Unexpected payload format:", error)
 
         time.sleep(3)
+
+def normalize_shelly(device: dict) -> dict:
+    """Normalize Shelly HTTP response into the common telemetry format."""
+
+    status = device.get("status", {})
+    switch_status = status.get("switch:0", {})
+
+    if "temperature:0" in status:
+        temp_c = float(status["temperature:0"]["tC"])
+    elif "temperature" in switch_status:
+        temp_c = float(switch_status["temperature"]["tC"])
+    else:
+        temp_c = None
+
+    return {
+        "id": device["id"],
+        "name": device.get("name"),
+        "online": bool(device.get("online", 0)),
+        "values": {
+            "temperature_c": temp_c,
+            "humidity_pct": None
+        }
+    }
 
 # ==========================================
 # Sonoff MQTT integration
@@ -180,15 +195,7 @@ def on_message(client, userdata, message):
         item_data = thing_list[0]["itemData"]
         params = item_data.get("params", {})
 
-        normalized_data = {
-            "id": item_data["deviceid"],
-            "name": item_data.get("name"),
-            "online": item_data.get("online", False),
-            "temperature_c": float(params["currentTemperature"]),
-            "humidity_pct": float(params["currentHumidity"]),
-            "switch": params.get("switch", "off"),
-            "power_w": None,
-        }
+        normalized_data = normalize_sonoff(item_data)
 
         if should_forward(normalized_data):
             print(f"[SONOFF] Forwarding update for {normalized_data['id']}: {normalized_data}")
@@ -198,6 +205,21 @@ def on_message(client, userdata, message):
 
     except (KeyError, ValueError, TypeError, json.JSONDecodeError) as error:
         print("[SONOFF] Message processing failed:", error)
+
+def normalize_sonoff(item_data: dict) -> dict:
+    """Normalize Sonoff MQTT payload into the common telemetry format."""
+
+    params = item_data.get("params", {})
+
+    return {
+        "id": item_data["deviceid"],
+        "name": item_data.get("name"),
+        "online": item_data.get("online", False),
+        "values": {
+            "temperature_c": float(params["currentTemperature"]),
+            "humidity_pct": float(params["currentHumidity"])
+        }
+    }
 
 # ==========================================
 # Sonoff MQTT commands
