@@ -1,5 +1,6 @@
 import os
 import random
+from typing import Optional
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
@@ -116,7 +117,7 @@ def devices():
 
 
 @app.get("/devices/{device_id}/readings")
-def readings(device_id: str, period: str = "7d", start: str | None = None, end: str | None = None):
+def readings(device_id: str, period: str = "7d", start: Optional[str] = None, end: Optional[str] = None):
     """Readings in a period -> drives the Trends page. period: today | 7d | 30d | custom"""
     now = datetime.now(timezone.utc)
     if period == "today":
@@ -165,7 +166,7 @@ def alerts_table():
 
 
 @app.get("/alerts")
-def alerts(limit: int = 20, device_id: str | None = None):
+def alerts(limit: int = 20, device_id: Optional[str] = None):
     """Newest alerts first -> drives the Recent Alerts panel."""
     if MOCK_ALERTS:
         items = [dict(i) for i in MOCK_ALERT_ITEMS]

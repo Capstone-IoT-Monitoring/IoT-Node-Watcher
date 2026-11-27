@@ -1,6 +1,8 @@
 // PSPI/Dashboard/live-dashboard.js
 // Include on BOTH pages: <script src="./live-dashboard.js" defer></script>
-const API = "http://127.0.0.1:8002";
+// Local dev (VS Code / file://) talks to the API directly; on the EC2 server nginx proxies /api/ to it.
+const IS_LOCAL = ["", "localhost", "127.0.0.1"].includes(location.hostname);
+const API = IS_LOCAL ? "http://127.0.0.1:8002" : "/api";
 // Demo mode: open device-trends.html?demo=1#living-room  -> polls every 3 s and charts the last 12 individual readings
 const DEMO = new URLSearchParams(location.search).has("demo");
 const POLL_MS = DEMO ? 3000 : 15000;
