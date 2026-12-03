@@ -1,9 +1,9 @@
-
 import requests
 import json
 import time
 import threading
 import paho.mqtt.client as mqtt
+import copy
 
 # ==========================================
 # Configuration
@@ -22,7 +22,7 @@ SONOFF_TELEMETRY_TOPIC = "iot/sensors/+/telemetry"
 SONOFF_COMMAND_TOPIC = "iot/sensors/sonoff-mock-001/command"
 
 # Cloud receiver
-RECEIVER_URL = "http://16.55.119.52:8000/sensor"
+RECEIVER_URL = "http://35.183.22.46:8000/sensor"
 
 # ==========================================
 # Cloud forwarding
@@ -33,41 +33,52 @@ last_forwarded_state: dict[str, dict] = {}
 
 NUMERIC_THRESHOLDS = {
     "temperature_c": 0.5,
-    "humidity_pct": 0.5,
+    "humidity_pct": 1.0,
 }
 
 STATE_FIELDS = ("online",)
 
-
 def should_forward(current: dict) -> bool:
-    """Forward the first reading, online status changes, or metric shifts >= 0.5."""
+    """Forward first reading, online changes, or metric shifts >= threshold."""
+
     device_id = current["id"]
     previous = last_forwarded_state.get(device_id)
 
-    # Always forward the very first reading for a device
     if previous is None:
-        last_forwarded_state[device_id] = current.copy()
+        last_forwarded_state[device_id] = copy.deepcopy(current)
         return True
 
-    # Always forward immediately if online/offline status changed
+    # Check online/offline changes
     for field in STATE_FIELDS:
         if current.get(field) != previous.get(field):
-            last_forwarded_state[device_id] = current.copy()
+            last_forwarded_state[device_id] = copy.deepcopy(current)
             return True
 
-    # Forward if temperature or humidity changed by >= 0.5
-    for field, min_delta in NUMERIC_THRESHOLDS.items():
-        curr_val = current.get(field)
-        prev_val = previous.get(field)
+    # Compare nested temperature and humidity
+    current_values = current.get("values", {})
+    previous_values = previous.get("values", {})
 
-        # Handle None -> float or float -> None transitions
+    for field, min_delta in NUMERIC_THRESHOLDS.items():
+
+        curr_val = current_values.get(field)
+        prev_val = previous_values.get(field)
+
         if (curr_val is None) != (prev_val is None):
-            last_forwarded_state[device_id] = current.copy()
+            last_forwarded_state[device_id] = copy.deepcopy(current)
             return True
 
         if curr_val is not None and prev_val is not None:
-            if abs(curr_val - prev_val) >= min_delta:
-                last_forwarded_state[device_id] = current.copy()
+            delta = abs(float(curr_val) - float(prev_val))
+
+            print(
+                f"[DEBUG] {device_id} | "
+                f"Previous: {previous_values} | "
+                f"Current: {current_values}",
+                flush=True
+            )
+
+            if delta >= min_delta:
+                last_forwarded_state[device_id] = copy.deepcopy(current)
                 return True
 
     return False
@@ -126,7 +137,7 @@ def poll_shelly():
                     print(f"[SHELLY] Forwarding update for {normalized_data['id']}: {normalized_data}")
                     forward_to_cloud(normalized_data)
                 else:
-                    print(f"[SHELLY] Skipped forwarding {normalized_data['id']} (delta < 0.5)")
+                    print(f"[SHELLY] Skipped forwarding {normalized_data['id']}")
 
         except requests.RequestException as error:
             print("[SHELLY] Request failed:", error)
