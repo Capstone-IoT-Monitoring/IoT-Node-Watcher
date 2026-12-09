@@ -10,21 +10,30 @@ services:
   home-hub:
     build: ./home-hub
     container_name: home-hub
-    stdin_open: true 
+    stdin_open: true
     tty: true
     depends_on:
       - mosquitto
+      - mock-shelly
+      - mock-sonoff
+    environment:
+      SHELLY_URL: http://mock-shelly:8001/v2/devices/api/get
+      MQTT_BROKER: mosquitto
+      MQTT_PORT: 1883
+      RECEIVER_URL: http://35.183.22.46:8000/sensor
 
   mock-shelly:
-    build: ./mock-sensors/mock-shelly
+    build:
+      context: ./mock-sensors
+      dockerfile: mock-shelly/Dockerfile
     container_name: mock-shelly
-    depends_on:
-      - mosquitto
+    ports:
+      - "8001:8001"
 
   mock-sonoff:
-    build: ./mock-sensors/mock-sonoff
+    build:
+      context: ./mock-sensors
+      dockerfile: mock-sonoff/Dockerfile
     container_name: mock-sonoff
-    ports:
-      - "8002:8002"
     depends_on:
       - mosquitto
