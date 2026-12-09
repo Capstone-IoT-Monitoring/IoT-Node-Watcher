@@ -78,7 +78,11 @@ async function loadTrends() {
   const metric = $("#measurement").value;
   const period = ($("input[name=period]:checked")?.id || "p-7d").slice(2); // today | 7d | 30d | custom
   const qs = new URLSearchParams({ period });
-  if (period === "custom") { qs.set("start", $("#start-date").value); qs.set("end", $("#end-date").value); }
+  if (period === "custom") {
+    const start = $("#start-date").value, end = $("#end-date").value;
+    if (start && end && end < start) { host.innerHTML = '<p class="dash-notice warn" style="display:block">End date must be on or after start date</p>'; return; }
+    qs.set("start", start); qs.set("end", end);
+  }
   try {
     const res = await fetch(`${API}/devices/${device}/readings?${qs}`);
     if (!res.ok) throw new Error(res.status);
