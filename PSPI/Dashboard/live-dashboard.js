@@ -1,9 +1,5 @@
-// PSPI/Dashboard/live-dashboard.js
-// Include on BOTH pages: <script src="./live-dashboard.js" defer></script>
-// Local dev (VS Code / file://) talks to the API directly; on the EC2 server nginx proxies /api/ to it.
 const IS_LOCAL = ["", "localhost", "127.0.0.1"].includes(location.hostname);
 const API = IS_LOCAL ? "http://127.0.0.1:8002" : "/api";
-// Demo mode: open device-trends.html?demo=1#living-room  -> polls every 3 s and charts the last 12 individual readings
 const DEMO = new URLSearchParams(location.search).has("demo");
 const POLL_MS = DEMO ? 3000 : 15000;
 const $ = (s) => document.querySelector(s);
@@ -11,7 +7,6 @@ const fmt = (v, unit) => (v == null ? "—" : `${v} ${unit}`.trim());
 const timeOf = (ts) => new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 const nice = (id) => id.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) + " Sensor";
 
-/* ---------- Home Dashboard cards ---------- */
 async function loadCards() {
   const grid = $(".dash-grid");
   if (!grid) return;
@@ -24,7 +19,7 @@ async function loadCards() {
       const l = d.latest, off = d.status !== "online";
       const badge = { online: "Online", offline: "Offline", new: "New" }[d.status];
       return `<article class="dash-card">
-        <div class="dash-card-head"><h2>${nice(d.device_id)}</h2><span class="dash-badge ${d.status}">${badge}</span></div>
+        <div class="dash-card-head"><h2>${esc(d.latest?.name) || nice(d.device_id)}</h2><span class="dash-badge ${d.status}">${badge}</span></div>
         <div class="dash-metric">Temperature <strong>${off && !l ? "—" : fmt(l?.temperature, "°C")}</strong></div>
         <div class="dash-metric">Humidity <strong>${fmt(l?.humidity, "%")}</strong></div>
         <div class="dash-metric">Battery <strong>${fmt(l?.battery, "%")}</strong></div>
@@ -33,11 +28,10 @@ async function loadCards() {
       </article>`;
     }).join("");
   } catch (e) {
-    grid.innerHTML = '<p class="dash-notice warn" style="display:block">Could not load readings. <button style="width:auto;padding:6px 14px;margin-left:8px" onclick="loadCards()">Retry</button></p>';  // flow 3.c
+    grid.innerHTML = '<p class="dash-notice warn" style="display:block">Could not load readings. <button style="width:auto;padding:6px 14px;margin-left:8px" onclick="loadCards()">Retry</button></p>';
   }
 }
 
-/* ---------- Recent alerts (Alerts table) ---------- */
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 async function loadAlerts() {
@@ -61,9 +55,7 @@ async function loadAlerts() {
   }
 }
 
-/* ---------- Trends page ---------- */
 function bucket(readings, metric, period) {
-  // group readings into bars: hourly-ish 4h blocks for today, per day otherwise
   const key = (ts) => { const d = new Date(ts);
     return period === "today" ? `${String(Math.floor(d.getHours() / 4) * 4).padStart(2, "0")}h` : d.toLocaleDateString([], { month: "short", day: "numeric" }); };
   const m = new Map();
@@ -76,7 +68,7 @@ async function loadTrends() {
   if (!host) return;
   const device = location.hash.slice(1) || "living-room";
   const metric = $("#measurement").value;
-  const period = ($("input[name=period]:checked")?.id || "p-7d").slice(2); // today | 7d | 30d | custom
+  const period = ($("input[name=period]:checked")?.id || "p-7d").slice(2);
   const qs = new URLSearchParams({ period });
   if (period === "custom") {
     const start = $("#start-date").value, end = $("#end-date").value;
@@ -87,9 +79,9 @@ async function loadTrends() {
     const res = await fetch(`${API}/devices/${device}/readings?${qs}`);
     if (!res.ok) throw new Error(res.status);
     const { readings } = await res.json();
-    if (!readings.length) { host.innerHTML = '<p class="dash-notice info" style="display:block">No readings for this period.</p>'; return; }   // 3.b
+    if (!readings.length) { host.innerHTML = '<p class="dash-notice info" style="display:block">No readings for this period.</p>'; return; }
     const vals = readings.map((r) => r[metric]).filter((v) => v != null);
-    if (vals.length < 2) { host.innerHTML = '<p class="dash-notice info" style="display:block">Not enough data yet to show a trend.</p>'; return; }  // 4.a
+    if (vals.length < 2) { host.innerHTML = '<p class="dash-notice info" style="display:block">Not enough data yet to show a trend.</p>'; return; }
     const unit = metric === "temperature" ? "°C" : "%";
     const bars = DEMO
       ? readings.filter((r) => r[metric] != null).slice(-12).map((r) => ({ label: new Date(r.timestamp).toLocaleTimeString([], { minute: "2-digit", second: "2-digit" }), value: r[metric] }))
