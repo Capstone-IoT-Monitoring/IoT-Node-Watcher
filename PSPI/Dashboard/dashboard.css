@@ -1,0 +1,654 @@
+.fa-dashboard {
+  display: block;
+  margin-top: 28px;
+  padding: 22px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #12304a 0%, #0f4c5c 100%);
+  color: #fff;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(23, 43, 66, 0.25);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.fa-dashboard:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px rgba(23, 43, 66, 0.35);
+}
+
+.fa-dashboard-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.fa-dashboard-icon {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  display: grid;
+  place-items: center;
+}
+
+.fa-dashboard h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.fa-dashboard-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #b9d3d8;
+}
+
+.fa-dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.fa-dstat {
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  text-align: center;
+}
+
+.fa-dstat strong {
+  display: block;
+  font-size: 22px;
+}
+
+.fa-dstat span {
+  font-size: 12px;
+  color: #b9d3d8;
+}
+
+.fa-dstat.online strong {
+  color: #5fd38d;
+}
+.fa-dstat.offline strong {
+  color: #ff6b6b;
+}
+.fa-dstat.new strong {
+  color: #7ec8ff;
+}
+
+.fa-dashboard-cta {
+  margin-top: 16px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #8fe3d6;
+}
+
+/* ---------- 2. Shared page pieces ---------- */
+.dash-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 8px;
+  background: #1f5299;
+}
+
+.dash-nav a {
+  padding: 12px 16px;
+  border-bottom: 3px solid transparent;
+  color: #dce8fa;
+  font-size: 15px;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.dash-nav a:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dash-nav a[aria-current="page"] {
+  border-bottom-color: #fff;
+  color: #fff;
+}
+
+.dash-container {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 20px 40px;
+}
+
+.dash-lead {
+  margin: 0 0 20px;
+  font-size: 16px;
+  color: #3d516a;
+}
+
+.dash-card {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #ccd5e0;
+  border-left: 6px solid #2c6bc4;
+  border-radius: 8px;
+  background: white;
+}
+
+.dash-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.dash-card h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.dash-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: bold;
+  color: white;
+}
+
+.dash-badge.online {
+  background: #237a4b;
+}
+.dash-badge.offline {
+  background: #b83a3a;
+}
+.dash-badge.new {
+  background: #2c6bc4;
+}
+
+.dash-updated {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #5b6b7f;
+}
+
+/* anchor links styled like the site buttons (no JavaScript needed) */
+.dash-btn,
+.btn {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 8px;
+  background: #2c6bc4;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  text-align: center;
+  text-decoration: none;
+}
+
+.dash-card .dash-btn {
+  margin-top: auto;
+}
+
+.dash-btn:hover,
+.btn:hover {
+  background: #2055a0;
+}
+
+.btn.secondary {
+  background: #6b7a8f;
+}
+
+.btn.secondary:hover {
+  background: #556274;
+}
+
+.page-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+/* ---------- 3. Home Dashboard ---------- */
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.dash-grid .dash-card {
+  margin-bottom: 0;
+}
+
+.dash-metric {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 0;
+  border-bottom: 1px solid #e3e8ef;
+  font-size: 14px;
+  color: #3d516a;
+}
+
+.dash-metric strong {
+  color: #172b42;
+}
+
+.dash-card .dash-updated {
+  margin-bottom: 12px;
+}
+
+.dash-footnote {
+  margin: 24px 0 0;
+  font-size: 13px;
+  color: #5b6b7f;
+}
+
+/* ---------- 4. Dashboard Trends ---------- */
+.dash-anchor {
+  display: block;
+  height: 0;
+  overflow: hidden;
+}
+
+.dash-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #ccd5e0;
+  border-radius: 8px;
+  background: white;
+}
+
+.dash-control {
+  position: relative;
+}
+
+/* same look as the <label>s in style.css, for controls that are not inputs */
+.dash-label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+/* device chips (links to #device) */
+.dash-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dash-chips a {
+  padding: 10px 14px;
+  border: 1px solid #ccd5e0;
+  border-radius: 20px;
+  background: white;
+  color: #172b42;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.dash-chips a:hover {
+  background: #eef3fb;
+}
+
+.trends:not(:has(:target)) .dash-chips a[href="#living-room"],
+.trends:has(#living-room:target) .dash-chips a[href="#living-room"],
+.trends:has(#garage:target) .dash-chips a[href="#garage"],
+.trends:has(#patio:target) .dash-chips a[href="#patio"],
+.trends:has(#bedroom:target) .dash-chips a[href="#bedroom"] {
+  border-color: #2c6bc4;
+  background: #2c6bc4;
+  color: white;
+}
+
+/* period "popover" = <details> */
+.dash-period {
+  position: relative;
+}
+
+.dash-select-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px;
+  border: 1px solid #ccd5e0;
+  border-radius: 8px;
+  background: white;
+  color: #172b42;
+  font-size: 16px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.dash-select-btn::-webkit-details-marker {
+  display: none;
+}
+
+.dash-select-btn:focus-visible {
+  outline: 2px solid #2c6bc4;
+  outline-offset: 1px;
+}
+
+.pt {
+  display: none;
+}
+
+.trends:has(#p-today:checked) .pt-today,
+.trends:has(#p-7d:checked) .pt-7d,
+.trends:has(#p-30d:checked) .pt-30d,
+.trends:has(#p-custom:checked) .pt-custom {
+  display: inline;
+}
+
+.dash-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 5;
+  padding: 12px;
+  border: 1px solid #ccd5e0;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 10px 24px rgba(23, 43, 66, 0.2);
+}
+
+.dash-popover h2 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #5b6b7f;
+}
+
+.dash-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 8px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: normal;
+  cursor: pointer;
+}
+
+.dash-option:hover {
+  background: #eef3fb;
+}
+
+.dash-option input {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  accent-color: #2c6bc4;
+}
+
+.dash-custom {
+  display: none;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #e3e8ef;
+}
+
+.trends:has(#p-custom:checked) .dash-custom {
+  display: block;
+}
+
+.dash-dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.dash-dates label {
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.dash-dates input {
+  padding: 10px;
+  font-size: 14px;
+}
+
+.hint {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #5b6b7f;
+}
+
+/* device header + notices: shown depending on the #device in the URL */
+.dev {
+  display: none;
+}
+
+.trends:not(:has(:target)) .dev-living-room,
+.trends:has(#living-room:target) .dev-living-room,
+.trends:has(#garage:target) .dev-garage,
+.trends:has(#patio:target) .dev-patio,
+.trends:has(#bedroom:target) .dev-bedroom {
+  display: flex;
+}
+
+.dash-notice {
+  display: none;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.dash-notice.warn {
+  border: 1px solid #e0a100;
+  background: #fff6dd;
+  color: #5c4300;
+}
+
+.dash-notice.info {
+  border: 1px solid #2c6bc4;
+  background: #e8f0fc;
+  color: #173b70;
+}
+
+.trends:has(#patio:target) .n-patio,
+.trends:has(#bedroom:target) .n-bedroom {
+  display: block;
+}
+
+/* a device with no readings has no charts */
+.trends:has(#bedroom:target) .charts {
+  display: none;
+}
+
+/* charts: one panel per measurement x period */
+.dash-chart {
+  display: none;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #ccd5e0;
+  border-radius: 8px;
+  background: white;
+}
+
+.dash-chart h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.trends:has(#measurement option[value="temperature"]:checked):has(#p-today:checked) .c-temperature-today,
+.trends:has(#measurement option[value="temperature"]:checked):has(#p-7d:checked) .c-temperature-7d,
+.trends:has(#measurement option[value="temperature"]:checked):has(#p-30d:checked) .c-temperature-30d,
+.trends:has(#measurement option[value="temperature"]:checked):has(#p-custom:checked) .c-temperature-custom,
+.trends:has(#measurement option[value="humidity"]:checked):has(#p-today:checked) .c-humidity-today,
+.trends:has(#measurement option[value="humidity"]:checked):has(#p-7d:checked) .c-humidity-7d,
+.trends:has(#measurement option[value="humidity"]:checked):has(#p-30d:checked) .c-humidity-30d,
+.trends:has(#measurement option[value="humidity"]:checked):has(#p-custom:checked) .c-humidity-custom,
+.trends:has(#measurement option[value="battery"]:checked):has(#p-today:checked) .c-battery-today,
+.trends:has(#measurement option[value="battery"]:checked):has(#p-7d:checked) .c-battery-7d,
+.trends:has(#measurement option[value="battery"]:checked):has(#p-30d:checked) .c-battery-30d,
+.trends:has(#measurement option[value="battery"]:checked):has(#p-custom:checked) .c-battery-custom {
+  display: block;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.tile {
+  padding: 12px;
+  border: 1px solid #e3e8ef;
+  border-radius: 8px;
+  background: #f8fafd;
+  text-align: center;
+}
+
+.tile strong {
+  display: block;
+  font-size: 20px;
+}
+
+.tile span {
+  font-size: 13px;
+  color: #5b6b7f;
+}
+
+.chart {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 6px;
+  height: 180px;
+  margin-top: 32px;
+  padding: 0 4px;
+  border-bottom: 2px solid #ccd5e0;
+}
+
+.bar {
+  position: relative;
+  flex: 1;
+  max-width: 56px;
+  height: var(--h);
+  border-radius: 4px 4px 0 0;
+  background: #8fb4ec;
+}
+
+.bar.latest {
+  background: #2c6bc4;
+}
+
+.m-temperature .bar {
+  background: #f0c36a;
+}
+.m-temperature .bar.latest {
+  background: #e0a100;
+}
+
+.m-battery .bar {
+  background: #8fd3ab;
+}
+.m-battery .bar.latest {
+  background: #2e9e5b;
+}
+
+.bar::before {
+  content: attr(data-value);
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  white-space: nowrap;
+  color: #172b42;
+}
+
+.chart-labels {
+  display: flex;
+  justify-content: space-around;
+  gap: 6px;
+  padding: 6px 4px 0;
+  font-size: 12px;
+  color: #5b6b7f;
+}
+
+.chart-labels span {
+  flex: 1;
+  max-width: 56px;
+  text-align: center;
+}
+
+.chart-caption {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: #5b6b7f;
+}
+
+@media (max-width: 360px) {
+  .dash-container {
+    padding: 20px 14px 32px;
+  }
+  .dash-dates {
+    grid-template-columns: 1fr;
+  }
+}
+/* live data: show the JS-rendered chart (old mock charts are display:none) */
+.dash-chart.live {
+  display: block;
+}
+
+/* Recent alerts panel (live) */
+.dash-alerts {
+  margin-top: 24px;
+}
+.dash-alerts h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  color: #1f3f73;
+}
+.dash-alert-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border: 1px solid #ccd5e0;
+  border-left: 6px solid #b83a3a;
+  border-radius: 8px;
+  background: white;
+  font-size: 14px;
+  color: #3d516a;
+}
+.dash-alert-row strong {
+  color: #1f3f73;
+}
+.dash-alert-row .dash-alert-time {
+  margin-left: auto;
+  font-size: 13px;
+}
+
+.dash-sev {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: white;
+  background: #6b7a90;
+}
+.dash-sev.critical {
+  background: #b83a3a;
+}
+.dash-sev.warning {
+  background: #c98a12;
+}

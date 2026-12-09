@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Alerts</title>
+    <link rel="stylesheet" href="../style.css" />
+
+    <style>
+      /* Page-specific styles for Alerting & Event Processing */
+      .alert-card {
+        background: white;
+        border: 1px solid #ccd5e0;
+        border-left: 6px solid #ccd5e0;
+        border-radius: 8px;
+        padding: 16px;
+        margin-bottom: 16px;
+      }
+
+      .alert-card.critical {
+        border-left-color: #d64545;
+      }
+      .alert-card.warning {
+        border-left-color: #e0a100;
+      }
+      .alert-card.info {
+        border-left-color: #2c6bc4;
+      }
+
+      .alert-card h2 {
+        margin: 0 0 8px;
+        font-size: 18px;
+      }
+
+      .alert-card p {
+        margin: 4px 0;
+        font-size: 14px;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: bold;
+        color: white;
+      }
+
+      .badge.active {
+        background: #d64545;
+      }
+      .badge.acknowledged {
+        background: #e0a100;
+      }
+      .badge.resolved {
+        background: #2e9e5b;
+      }
+
+      .alert-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+
+      .alert-actions button {
+        padding: 10px;
+        font-size: 14px;
+      }
+
+      .secondary {
+        background: #6b7a8f;
+      }
+
+      .secondary:hover {
+        background: #556274;
+      }
+
+      .page-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Alerts</h1>
+    </header>
+
+    <main class="container">
+      <div class="form-group">
+        <label for="status-filter">Show</label>
+        <select id="status-filter" onchange="filterAlerts()">
+          <option value="all">All alerts</option>
+          <option value="active">Active</option>
+          <option value="acknowledged">Acknowledged</option>
+          <option value="resolved">Resolved</option>
+        </select>
+      </div>
+
+      <div id="alert-container">
+        <p>Loading alerts...</p>
+      </div>
+      <div class="page-actions">
+        <button
+          type="button"
+          onclick="window.location.href = 'alert-rules.html'"
+        >
+          Manage Alert Rules
+        </button>
+        <button
+          type="button"
+          class="secondary"
+          onclick="window.location.href = '../main-page.html'"
+        >
+          Back to Main Page
+        </button>
+      </div>
+    </main>
+    <script>
+      // Mock functionality only: no backend at this stage (Inception PSPI)
+      function acknowledgeAlert(alertName) {
+        alert("Alert acknowledged: " + alertName);
+      }
+
+      function resolveAlert(alertName) {
+        alert("Alert resolved: " + alertName);
+      }
+
+      function filterAlerts() {
+        const selected = document.getElementById("status-filter").value;
+        const cards = document.querySelectorAll(".alert-card");
+
+        cards.forEach(function (card) {
+          const show = selected === "all" || card.dataset.status === selected;
+          card.style.display = show ? "block" : "none";
+        });
+      }
+      // UML message 9 loadActiveAlerts() → message 10 GET /alerts
+      // Builds one card per alert and puts them into #alert-container
+      function renderAlerts(alerts) {
+        const container = document.getElementById("alert-container");
+
+        if (alerts.length === 0) {
+          container.innerHTML = "<p>No active alerts.</p>";
+          return;
+        }
+
+        let html = "";
+        for (let i = 0; i < alerts.length; i++) {
+          const a = alerts[i];
+          const severity = a.severity.toLowerCase(); // CRITICAL -> critical (card colour)
+          const status = a.status.toLowerCase(); // ACTIVE -> active (badge colour)
+          html +=
+            '<div class="alert-card ' +
+            severity +
+            '" data-status="' +
+            status +
+            '">';
+          html += "<h2>" + a.title + "</h2>";
+          html += "<p>Device: " + a.device_id + "</p>";
+          html += "<p>Rule: " + a.message + "</p>";
+          html += "<p>Value: " + a.value + "</p>";
+          html += "<p>Time: " + new Date(a.raised_at).toLocaleString() + "</p>";
+          html +=
+            '<p>Status: <span class="badge ' +
+            status +
+            '">' +
+            a.status +
+            "</span></p>";
+          html += "</div>";
+        }
+        container.innerHTML = html;
+      }
+      function loadActiveAlerts() {
+        fetch("http://127.0.0.1:8000/alerts")
+          .then(function (response) {
+            return response.json();
+          })
+          .then(function (data) {
+            console.log("Alerts from API:", data.alerts);
+            renderAlerts(data.alerts);
+          })
+          .catch(function (error) {
+            console.error("Could not load alerts:", error);
+          });
+      }
+
+      loadActiveAlerts(); // run once when the page opens
+    </script>
+  </body>
+</html>
