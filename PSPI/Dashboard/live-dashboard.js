@@ -4,7 +4,7 @@ const DEMO = new URLSearchParams(location.search).has("demo");
 const POLL_MS = DEMO ? 3000 : 15000;
 const $ = (s) => document.querySelector(s);
 const fmt = (v, unit) => (v == null ? "—" : `${v} ${unit}`.trim());
-const timeOf = (ts) => new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const timeOf = (ts) => new Date(ts).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const nice = (id) => id.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) + " Sensor";
 
 async function loadCards() {
@@ -33,6 +33,49 @@ async function loadCards() {
 }
 
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+let devices = [];
+const nameOf = (d) => esc(d.latest?.name || nice(d.device_id));
+const currentDevice = () => {
+  const h = decodeURIComponent(location.hash.slice(1));
+  return devices.some((d) => d.device_id === h) ? h : devices[0]?.device_id || h;
+};
+
+function renderDeviceUI() {
+  const chips = $(".dash-chips");
+  if (!chips || !devices.length) return;
+  if (!$("#live-chip-style")) {
+    const st = document.createElement("style");
+    st.id = "live-chip-style";
+    st.textContent = ".dash-chips a.active{border-color:#2c6bc4;background:#2c6bc4;color:white}";
+    document.head.append(st);
+  }
+  const cur = currentDevice();
+  chips.innerHTML = devices.map((d) =>
+    `<a href="#${encodeURIComponent(d.device_id)}" class="${d.device_id === cur ? "active" : ""}">${nameOf(d)}</a>`).join("");
+  document.querySelectorAll(".dev, .dash-notices").forEach((el) => el.remove());
+  const d = devices.find((x) => x.device_id === cur), l = d.latest;
+  const badge = { online: "Online", offline: "Offline", new: "New" }[d.status];
+  let card = $("#live-device");
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "live-device";
+    card.className = "dash-card";
+    $(".charts").before(card);
+  }
+  card.innerHTML = `<div class="dash-card-head"><h2>${nameOf(d)}</h2><span class="dash-badge ${d.status}">${badge}</span></div>
+    <p class="dash-updated">${l ? "Last recorded " + timeOf(l.timestamp) : "No readings yet"}</p>
+    ${d.status === "offline" && l ? `<p class="dash-updated">This device is offline. Trends show readings up to ${timeOf(l.timestamp)}.</p>` : ""}`;
+}
+
+async function loadDevices() {
+  try {
+    const res = await fetch(`${API}/devices`);
+    if (!res.ok) throw new Error(res.status);
+    devices = await res.json();
+  } catch (e) { console.error("devices:", e); return; }
+  renderDeviceUI();
+}
 
 async function loadAlerts() {
   const box = $("#recent-alerts");
@@ -66,7 +109,7 @@ function bucket(readings, metric, period) {
 async function loadTrends() {
   const host = $(".charts");
   if (!host) return;
-  const device = location.hash.slice(1) || "living-room";
+  const device = currentDevice();
   const metric = $("#measurement").value;
   const period = ($("input[name=period]:checked")?.id || "p-7d").slice(2);
   const qs = new URLSearchParams({ period });
@@ -76,7 +119,7 @@ async function loadTrends() {
     qs.set("start", start); qs.set("end", end);
   }
   try {
-    const res = await fetch(`${API}/devices/${device}/readings?${qs}`);
+    const res = await fetch(`${API}/devices/${encodeURIComponent(device)}/readings?${qs}`);
     if (!res.ok) throw new Error(res.status);
     const { readings } = await res.json();
     if (!readings.length) { host.innerHTML = '<p class="dash-notice info" style="display:block">No readings for this period.</p>'; return; }
@@ -107,9 +150,10 @@ window.addEventListener("DOMContentLoaded", () => {
   loadCards(); setInterval(loadCards, POLL_MS);
   loadAlerts(); setInterval(loadAlerts, POLL_MS);
   if ($(".charts")) {
-    loadTrends(); setInterval(loadTrends, POLL_MS);
+    loadDevices().then(loadTrends);
+    setInterval(loadDevices, POLL_MS); setInterval(loadTrends, POLL_MS);
     ["#measurement", "input[name=period]", "#start-date", "#end-date"].forEach((s) =>
       document.querySelectorAll(s).forEach((el) => el.addEventListener("change", loadTrends)));
-    window.addEventListener("hashchange", loadTrends);
+    window.addEventListener("hashchange", () => { renderDeviceUI(); loadTrends(); });
   }
 });
