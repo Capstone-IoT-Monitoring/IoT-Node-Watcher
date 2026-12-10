@@ -17,8 +17,9 @@ REGION = os.getenv("AWS_REGION", "ca-central-1")
 USE_AWS = os.getenv("USE_AWS") == "1"   # USE_AWS=1 -> real AWS using your own credentials
 # Floci (local emulator) by default; real AWS when USE_AWS=1
 ENDPOINT = "" if USE_AWS else os.getenv("DYNAMODB_ENDPOINT", "http://localhost:4566")
-PK = "device_id"        # partition key
-SK = "timestamp"        # sort key, ISO-8601 string e.g. 2026-11-26T10:42:00+00:00
+PK = os.getenv("READINGS_PK", "device_id")     # partition key
+SK = os.getenv("READINGS_SK", "timestamp")     # sort key, ISO-8601 string e.g. 2026-11-26T10:42:00+00:00
+# Ethan's IoTHistoricalData: READINGS_TABLE=IoTHistoricalData READINGS_SK=hour (hourly averages in a "values" map)
 OFFLINE_AFTER = timedelta(hours=2)   # readings are hourly, so 2h of silence = Offline
 # Cross-account access: ARN of a read-only role in the account that owns the table (e.g. Wasiq's).
 ALERTS_ROLE_ARN = os.getenv("ALERTS_ROLE_ARN")       # role to read the Alerts table
@@ -72,8 +73,16 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 
 
 def clean(item: dict) -> dict:
-    """DynamoDB returns Decimal; JSON needs float."""
-    return {k: float(v) if isinstance(v, Decimal) else v for k, v in item.items()}
+    """DynamoDB returns Decimal; JSON needs float. Also maps Ethan's hourly-aggregate shape
+    (hour + values.avg_temperature_c / avg_humidity_pct) to the fields the dashboard expects."""
+    out = {k: float(v) if isinstance(v, Decimal) else v for k, v in item.items() if k != "values"}
+    vals = item.get("values")
+    if isinstance(vals, dict):
+        t, h = vals.get("avg_temperature_c"), vals.get("avg_humidity_pct")
+        out["temperature"] = round(float(t), 2) if t is not None else None
+        out["humidity"] = round(float(h), 2) if h is not None else None
+        out["timestamp"] = out.get("hour") or out.get(SK)
+    return out
 
 
 def parse(ts: str) -> datetime:
