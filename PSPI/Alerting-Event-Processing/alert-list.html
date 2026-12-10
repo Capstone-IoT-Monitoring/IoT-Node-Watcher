@@ -95,7 +95,6 @@
           <option value="all">All alerts</option>
           <option value="active">Active</option>
           <option value="acknowledged">Acknowledged</option>
-          <option value="resolved">Resolved</option>
         </select>
       </div>
 
@@ -119,13 +118,33 @@
       </div>
     </main>
     <script>
-      // Mock functionality only: no backend at this stage (Inception PSPI)
-      function acknowledgeAlert(alertName) {
-        alert("Alert acknowledged: " + alertName);
+      const API = "http://127.0.0.1:8000"; // alerting service
+
+      // UML: Acknowledge Alert - click -> PATCH /alerts/{id}/acknowledge -> reload the list
+      function acknowledgeAlert(alertId) {
+        changeAlertStatus(alertId, "acknowledge");
       }
 
-      function resolveAlert(alertName) {
-        alert("Alert resolved: " + alertName);
+      // UML: Resolve Alert - click -> PATCH /alerts/{id}/resolve -> reload the list
+      function resolveAlert(alertId) {
+        changeAlertStatus(alertId, "resolve");
+      }
+
+      // Sends the PATCH. On 404 / 409 shows the server's reason. Always reloads the list after.
+      function changeAlertStatus(alertId, action) {
+        fetch(API + "/alerts/" + alertId + "/" + action, { method: "PATCH" })
+          .then(function (response) {
+            if (!response.ok) {
+              return response.json().then(function (body) {
+                alert("Could not " + action + " alert: " + body.detail);
+              });
+            }
+          })
+          .catch(function (error) {
+            console.error("Could not " + action + " alert:", error);
+            alert("Could not reach the alerting service.");
+          })
+          .finally(loadActiveAlerts);
       }
 
       function filterAlerts() {
@@ -143,7 +162,7 @@
         const container = document.getElementById("alert-container");
 
         if (alerts.length === 0) {
-          container.innerHTML = "<p>No active alerts.</p>";
+          container.innerHTML = "<p>No open alerts.</p>";
           return;
         }
 
@@ -169,12 +188,32 @@
             '">' +
             a.status +
             "</span></p>";
+          if (a.acknowledged_at) {
+            html +=
+              "<p>Acknowledged: " +
+              new Date(a.acknowledged_at).toLocaleString() +
+              "</p>";
+          }
+          // Acknowledge only while ACTIVE; Resolve while ACTIVE or ACKNOWLEDGED (all listed alerts are open)
+          html += '<div class="alert-actions">';
+          if (a.status === "ACTIVE") {
+            html +=
+              '<button type="button" onclick="acknowledgeAlert(\'' +
+              a.id +
+              "')\">Acknowledge</button>";
+          }
+          html +=
+            '<button type="button" class="secondary" onclick="resolveAlert(\'' +
+            a.id +
+            "')\">Resolve</button>";
+          html += "</div>";
           html += "</div>";
         }
         container.innerHTML = html;
+        filterAlerts(); // keep the chosen status filter after a reload
       }
       function loadActiveAlerts() {
-        fetch("http://127.0.0.1:8000/alerts")
+        fetch(API + "/alerts")
           .then(function (response) {
             return response.json();
           })
