@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
+from typing import Optional
 
 @dataclass
 class Reading:
@@ -37,3 +38,5 @@ class Alert:
     severity: AlertSeverity
     status: AlertStatus
     raised_at: datetime
+    acknowledged_at: Optional[datetime] = None
+    resolved_at: Optional[datetime] = None

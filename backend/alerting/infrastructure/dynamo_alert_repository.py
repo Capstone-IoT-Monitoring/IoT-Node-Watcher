@@ -4,10 +4,12 @@ from decimal import Decimal
 from typing import Optional
 
 import boto3
-from boto3.dynamodb.conditions import Attr
+from boto3.dynamodb.conditions import Attr, ConditionBase
 
 from domain.entities import Alert, AlertSeverity, AlertStatus
 from domain.repositories import IAlertRepository
+
+OPEN_STATUSES = [AlertStatus.ACTIVE.value, AlertStatus.ACKNOWLEDGED.value]
 
 
 class DynamoAlertRepository(IAlertRepository):
@@ -16,11 +18,11 @@ class DynamoAlertRepository(IAlertRepository):
         dynamodb = boto3.resource(
             "dynamodb",
             region_name=os.getenv("AWS_REGION", "ca-central-1"),  # Canada (Central)
-            endpoint_url=os.getenv("DYNAMODB_ENDPOINT") or None,  # set only for Floci/local
+            endpoint_url=os.getenv("DYNAMODB_ENDPOINT") or None,  # set only for a local DynamoDB
         )
         self._table = dynamodb.Table(table_name)
 
-    # UML message 8: save
+    # UML: save
     def save(self, alert: Alert) -> None:
         self._table.put_item(Item={
             "id": alert.id,
@@ -32,24 +34,36 @@ class DynamoAlertRepository(IAlertRepository):
             "severity": alert.severity.value,
             "status": alert.status.value,
             "raised_at": alert.raised_at.isoformat(),
+            "acknowledged_at": _to_text(alert.acknowledged_at),
+            "resolved_at": _to_text(alert.resolved_at),
         })
 
-    # UML message 7: findActive (duplicate check)
+    # UML: update. put_item with the same id replaces the whole item
+    def update(self, alert: Alert) -> None:
+        self.save(alert)
+
+    # UML: findActive (duplicate check)
     def find_active(self, rule_id: str, device_id: str) -> Optional[Alert]:
         items = self._scan(
             Attr("rule_id").eq(rule_id)
             & Attr("device_id").eq(device_id)
-            & Attr("status").eq(AlertStatus.ACTIVE.value)
+            & Attr("status").is_in(OPEN_STATUSES)
         )
         return self._to_alert(items[0]) if items else None
 
-    # UML message 12: findAllActive (GET /alerts)
+    # UML: findAllActive (GET /alerts)
     def find_all_active(self) -> list[Alert]:
-        items = self._scan(Attr("status").eq(AlertStatus.ACTIVE.value))
+        items = self._scan(Attr("status").is_in(OPEN_STATUSES))
         alerts = [self._to_alert(item) for item in items]
         return sorted(alerts, key=lambda a: a.raised_at, reverse=True)
 
-    def _scan(self, condition) -> list[dict]:
+    # UML: findById (acknowledge / resolve)
+    def find_by_id(self, alert_id: str) -> Optional[Alert]:
+        response = self._table.get_item(Key={"id": alert_id})
+        item = response.get("Item")
+        return self._to_alert(item) if item else None
+
+    def _scan(self, condition: ConditionBase) -> list[dict]:
         """Read all matching items (DynamoDB returns big results in pages)."""
         response = self._table.scan(FilterExpression=condition)
         items = response["Items"]
@@ -71,4 +85,14 @@ class DynamoAlertRepository(IAlertRepository):
             severity=AlertSeverity(item["severity"]),
             status=AlertStatus(item["status"]),
             raised_at=datetime.fromisoformat(item["raised_at"]),
+            acknowledged_at=_to_time(item.get("acknowledged_at")),
+            resolved_at=_to_time(item.get("resolved_at")),
         )
+
+
+def _to_text(moment: Optional[datetime]) -> Optional[str]:
+    return moment.isoformat() if moment else None
+
+
+def _to_time(text: Optional[str]) -> Optional[datetime]:
+    return datetime.fromisoformat(text) if text else None
