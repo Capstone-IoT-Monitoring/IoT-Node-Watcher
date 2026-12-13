@@ -19,21 +19,21 @@ class DataNormalizer:
         }
 
     @staticmethod
-    def normalize_sonoff(item_data: dict) -> dict:
+    def normalize_sonoff(item_data: dict, device_id: str, device_name: str) -> dict:
         """Normalize Sonoff MQTT telemetry."""
 
-        params = item_data.get("params", {})
-
         return {
-            "id": item_data["deviceid"],
-            "name": item_data.get("name"),
-            "online": bool(item_data.get("online", False)),
+            "id": device_id,
+            "name": device_name,
+            "online": True,
             "values": {
                 "temperature_c": float(
-                    params["currentTemperature"]
-                ),
+                    item_data["currentTemperature"]
+                ) if item_data.get("currentTemperature") is not None else None,
+
                 "humidity_pct": float(
-                    params["currentHumidity"]
-                )
+                    item_data["currentHumidity"]
+                ) if item_data.get("currentHumidity") is not None else None
             }
         }
+

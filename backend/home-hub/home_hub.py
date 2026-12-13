@@ -325,10 +325,10 @@ class HomeHub:
             item_data = thing_list[0]["itemData"]
 
             # Normalize vendor-specific data
-            normalized_data = (
-                self.data_normalizer.normalize_sonoff(
-                    item_data
-                )
+            normalized_data = self.data_normalizer.normalize_sonoff(
+                item_data,
+                self.sonoff_device.device_id,
+                self.sonoff_device.name
             )
 
             # Filter and forward
