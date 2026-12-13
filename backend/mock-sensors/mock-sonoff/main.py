@@ -1,7 +1,9 @@
+
+import asyncio
 import json
 import os
-import time
 import threading
+import time
 
 import paho.mqtt.client as mqtt
 
@@ -16,87 +18,78 @@ DEVICE_ID = "10018a2b3c"
 TELEMETRY_TOPIC = f"iot/sensors/{DEVICE_ID}/telemetry"
 COMMAND_TOPIC = f"iot/sensors/{DEVICE_ID}/command"
 
-
 device = SonoffDevice()
 
 
+def run_simulation():
+    asyncio.run(device.simulate())
+
+
 def on_connect(client, userdata, flags, reason_code, properties):
-    if reason_code == 0:
-        print("[SONOFF] Connected to MQTT broker", flush=True)
-        client.subscribe(COMMAND_TOPIC)
-    else:
-        print("[SONOFF] MQTT connection failed", flush=True)
+    print(f"[SONOFF] Connected to MQTT broker: {reason_code}")
+    client.subscribe(COMMAND_TOPIC)
 
 
-def on_message(client, userdata, message):
-    try:
-        command = message.payload.decode().strip().lower()
+def on_message(client, userdata, msg):
+    command = msg.payload.decode().lower()
 
-        device.set_switch(command)
+    if command == "on":
+        device.set_switch(True)
+    elif command == "off":
+        device.set_switch(False)
 
-        print(f"[SONOFF] Switch set to {command}", flush=True)
-
-    except Exception as e:
-        print(f"[SONOFF] Command error: {e}", flush=True)
-
-
-client = mqtt.Client(
-    callback_api_version=mqtt.CallbackAPIVersion.VERSION2
-)
-
-client.on_connect = on_connect
-client.on_message = on_message
+    print(f"[SONOFF] Received command: {command}")
 
 
-def publish_telemetry():
+def publish_telemetry(client):
     while True:
-        try:
-            payload = {
-                "error": 0,
-                "msg": "",
-                "data": {
-                    "thingList": [
-                        {
-                            "itemType": 1,
-                            "itemData": {
-                                "name": device.name,
-                                "deviceid": device.device_id,
-                                "online": device.online,
-                                "params": device.get_status()
-                            }
-                        }
-                    ]
-                }
+        status = device.get_status()
+
+        payload = {
+            "data": {
+                "thingList": [
+                    {
+                        "itemData": status
+                    }
+                ]
             }
+        }
 
-            client.publish(
-                TELEMETRY_TOPIC,
-                json.dumps(payload)
-            )
+        client.publish(TELEMETRY_TOPIC, json.dumps(payload))
 
-            print("[SONOFF] Telemetry published", flush=True)
-
-        except Exception as e:
-            print(f"[SONOFF] Publishing error: {e}", flush=True)
+        print(f"[SONOFF] Telemetry published: {status}")
 
         time.sleep(3)
 
 
 def main():
+    simulation_thread = threading.Thread(
+        target=run_simulation,
+        daemon=True
+    )
+    simulation_thread.start()
+
+    client = mqtt.Client(
+        mqtt.CallbackAPIVersion.VERSION2
+    )
+
+    client.on_connect = on_connect
+    client.on_message = on_message
+
     while True:
         try:
             client.connect(MQTT_BROKER, MQTT_PORT, 60)
             break
-        except Exception as e:
-            print(f"[SONOFF] Waiting for MQTT broker: {e}", flush=True)
+        except Exception as error:
+            print(f"[SONOFF] MQTT connection failed: {error}")
             time.sleep(3)
 
     client.loop_start()
 
     try:
-        publish_telemetry()
+        publish_telemetry(client)
     except KeyboardInterrupt:
-        pass
+        print("[SONOFF] Shutting down...")
     finally:
         client.loop_stop()
         client.disconnect()

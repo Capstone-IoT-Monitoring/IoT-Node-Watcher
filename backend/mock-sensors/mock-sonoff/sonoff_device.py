@@ -37,14 +37,14 @@ class SonoffDevice(Device):
 
             self.temperature = round(
                 max(18.0, min(40.0,
-                    self.temperature + random.uniform(-0.2, 0.25)
+                    self.temperature + random.uniform(-0.5, 0.5)
                 )),
                 2
             )
 
             self.humidity = round(
                 max(25.0, min(85.0,
-                    self.humidity + random.uniform(-0.8, 0.8)
+                    self.humidity + random.uniform(-1, 1)
                 )),
                 2
             )

@@ -63,7 +63,7 @@ class ShellyDevice(Device):
             # Simulate temperature
             self.temperature = round(
                 max(18, min(40,
-                    self.temperature + random.uniform(-0.1, 0.1)
+                    self.temperature + random.uniform(-0.5, 0.5)
                 )),
                 2
             )
