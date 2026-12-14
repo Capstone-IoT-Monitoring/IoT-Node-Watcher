@@ -3,7 +3,6 @@ import requests
 
 from communication.device_communication import DeviceCommunication
 
-
 class HTTPClient(DeviceCommunication):
 
     def __init__(self):

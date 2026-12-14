@@ -4,7 +4,6 @@ import paho.mqtt.client as mqtt
 
 from communication.device_communication import DeviceCommunication
 
-
 class MQTTClient(DeviceCommunication):
 
     def __init__(self, message_handler):

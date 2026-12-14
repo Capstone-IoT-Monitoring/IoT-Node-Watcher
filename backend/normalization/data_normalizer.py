@@ -37,3 +37,34 @@ class DataNormalizer:
             }
         }
 
+    @staticmethod
+    def normalize_govee(data, device_name):
+        payload = data.get("payload", {})
+
+        capabilities = {}
+
+        for capability in payload.get("capabilities", []):
+            instance = capability.get("instance")
+            value = capability.get("state", {}).get("value")
+
+            capabilities[instance] = value
+
+        return {
+            "id": payload.get("device"),
+            "name": device_name,
+            "online": capabilities.get("online"),
+            "values": {
+                "power": bool(capabilities["powerSwitch"])
+                    if "powerSwitch" in capabilities else None,
+
+                "brightness_pct": capabilities.get("brightness"),
+
+                "color_rgb": capabilities.get("colorRgb"),
+
+                "color_temperature_k": capabilities.get("colorTemperatureK"),
+
+                "light_scene": capabilities.get("lightScene"),
+
+                "diy_scene": capabilities.get("diyScene")
+            }
+        }

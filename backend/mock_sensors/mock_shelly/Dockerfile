@@ -3,7 +3,7 @@ FROM python:3.12-slim
 WORKDIR /app
 
 COPY common/ ./common/
-COPY mock-shelly/ .
+COPY mock_shelly/ .
 
 RUN pip install --no-cache-dir -r requirements.txt
 
