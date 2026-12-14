@@ -1,0 +1,28 @@
+{
+  "devices": [
+    {
+      "id": "shelly-mock-001",
+      "name": "Test Smart Plug",
+      "vendor": "shelly",
+      "protocol": "http",
+      "endpoint": "http://mock-shelly:8001/v2/devices/api/get"
+    },
+    {
+        "id": "10018a2b3c",
+        "name": "Sonoff THR316",
+        "vendor": "sonoff",
+        "protocol": "mqtt",
+        "broker": "mosquitto",
+        "port": 1883,
+        "telemetry_topic": "iot/sensors/+/telemetry",
+        "command_topic": "iot/sensors/10018a2b3c/command"
+    },
+    {
+      "id": "E3:0D:D4:AD:FC:D0:E4:D2",
+      "name": "Govee Bulb",
+      "vendor": "govee",
+      "protocol": "api",
+      "sku": "H6008"
+    }
+  ]
+}

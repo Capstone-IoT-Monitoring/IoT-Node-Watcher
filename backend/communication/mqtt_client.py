@@ -48,17 +48,22 @@ class MQTTClient(DeviceCommunication):
             print("[SONOFF] MQTT connection failed:", reason_code)
 
     def on_message(self, client, userdata, message):
-        """Pass received telemetry to the Home Hub."""
+        """Pass received telemetry and MQTT topic to the Home Hub."""
 
         try:
             payload = json.loads(
                 message.payload.decode("utf-8")
             )
 
-            self.message_handler(payload)
+            print(
+                f"[MQTT] Message received on topic: {message.topic}",
+                flush=True
+            )
+
+            self.message_handler(payload, message.topic)
 
         except (ValueError, TypeError) as error:
-            print("[MQTT] Message processing failed:", error)
+            print("[MQTT] Message processing failed:", error, flush=True)
 
     def publish_command(self, command: str):
         """Send relay ON/OFF command to Sonoff."""
