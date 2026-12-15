@@ -1,0 +1,31 @@
+{
+    "vendor": "Govee",
+    "base_url": "https://openapi.api.govee.com",
+    "authentication": {
+        "type": "api_key",
+        "header": "Govee-API-Key",
+        "environment_variable": "GOVEE_API_KEY"
+    },
+    "endpoints": {
+        "get_devices": {
+            "method": "GET",
+            "path": "/router/api/v1/user/devices"
+        },
+        "get_device_state": {
+            "method": "POST",
+            "path": "/router/api/v1/device/state",
+            "body": {
+                "requestId": "govee-state-request",
+                "payload": {
+                    "sku": "{sku}",
+                    "device": "{device_id}"
+                }
+            }
+        }
+    },
+    "success": {
+        "code_field": "code",
+        "success_code": 200,
+        "data_field": "data"
+    }
+}

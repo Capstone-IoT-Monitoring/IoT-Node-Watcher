@@ -13,12 +13,10 @@ sys.path.insert(0, str(BACKEND_DIR))
 from communication.device_connection import DeviceConnection
 from communication.http_client import HTTPClient
 from communication.mqtt_client import MQTTClient
-from communication.govee_api_client import GoveeAPIClient
 
 from normalization.data_normalizer import DataNormalizer
 
 from device_registry import DeviceRegistry
-from mock_sensors.govee.govee_device import GoveeDevice
 
 import json
 
@@ -35,12 +33,15 @@ class HomeHub:
         # Device registry
         self.device_registry = DeviceRegistry()
 
-        self.http_client = HTTPClient()
+        # Communication clients
+        self.http_client = HTTPClient(
+            Path(__file__).resolve().parent / "specifications"
+        )
+
         self.mqtt_client = MQTTClient(
             message_handler=self.process_sonoff
         )
 
-        self.govee_api_client = GoveeAPIClient()
         self.data_normalizer = DataNormalizer()
 
         self.stop_event = threading.Event()
@@ -52,7 +53,9 @@ class HomeHub:
         # Communication clients
         # ======================================
 
-        self.http_client = HTTPClient()
+        self.http_client = HTTPClient(
+            specifications_dir=Path(__file__).resolve().parent / "specifications"
+        )
 
         self.mqtt_client = MQTTClient(
             message_handler=self.process_sonoff
@@ -73,7 +76,10 @@ class HomeHub:
         self.numeric_thresholds = {
             "temperature_c": 0.5,
             "humidity_pct": 1.0,
-            "brightness_pct": 1.0
+            "brightness_pct": 1.0,
+            "power_w": 0.5,
+            "voltage_v": 1.0,
+            "current_a": 0.05
         }
 
         self.state_fields = ("online",)
@@ -154,20 +160,19 @@ class HomeHub:
             # Vendor API devices
             elif device.protocol == "api":
 
-                if device.vendor == "govee":
-                    print(f"[HUB] Registering Govee device: {device.name}")
+                print(
+                    f"[HUB] Registering API device: {device.name}"
+                )
 
-                    govee_device = GoveeDevice(
-                        device_id=device.device_id,
-                        name=device.name,
-                        sku=device.sku
-                    )
+                self.http_client.connect(device)
 
-                    self.device_registry.register(govee_device)
+                if device.vendor.lower() == "govee":
                     govee_devices_found = True
 
                 else:
-                    print(f"[HUB] Unsupported API vendor: {device.vendor}")
+                    print(
+                        f"[HUB] Unsupported API vendor: {device.vendor}"
+                    )
 
         # Start Govee polling if Govee devices exist
         if govee_devices_found:
@@ -435,41 +440,39 @@ class HomeHub:
             govee_devices = [
                 device
                 for device in self.device_registry.get_all_devices()
-                if isinstance(device, GoveeDevice)
+                if device.protocol == "api"
+                and device.vendor.lower() == "govee"
             ]
-
-            if not govee_devices:
-                print("[GOVEE] No registered Govee devices found.", flush=True)
 
             for device in govee_devices:
 
                 try:
                     print(
-                        f"[GOVEE] Polling device: {device.name} "
-                        f"({device.device_id})",
+                        f"[GOVEE] Polling device: {device.name}",
                         flush=True
                     )
 
-                    normalized_data = device.get_status()
+                    response = self.http_client.request(
+                        device,
+                        "get_device_state",
+                        {
+                            "sku": device.sku
+                        }
+                    )
+
+                    normalized_data = self.data_normalizer.normalize_govee(
+                        response,
+                        device.device_id,
+                        device.name
+                    )
 
                     if normalized_data:
-                        print(
-                            f"[GOVEE] Received telemetry: {normalized_data}",
-                            flush=True
-                        )
-
                         self.process_telemetry(normalized_data)
-
-                    else:
-                        print(
-                            f"[GOVEE] No telemetry returned for {device.name}.",
-                            flush=True
-                        )
 
                 except Exception as error:
                     print(
-                        f"[GOVEE] Device polling failed for "
-                        f"{device.name} ({device.device_id}): {error}",
+                        f"[GOVEE] Polling failed for "
+                        f"{device.name}: {error}",
                         flush=True
                     )
 

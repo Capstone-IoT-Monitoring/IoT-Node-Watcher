@@ -14,12 +14,16 @@ class DataNormalizer:
             "online": True,
             "values": {
                 "temperature_c": temperature.get("tC"),
-                "humidity_pct": None
+                "humidity_pct": None,
+                "power_w": switch.get("apower"),
+                "voltage_v": switch.get("voltage"),
+                "current_a": switch.get("current"),
+                "switch_state": switch.get("output")
             }
         }
 
     @staticmethod
-    def normalize_sonoff(item_data: dict, device_id: str, device_name: str) -> dict:
+    def normalize_sonoff(item_data, device_id, device_name):
         """Normalize Sonoff MQTT telemetry."""
 
         return {
@@ -38,19 +42,23 @@ class DataNormalizer:
         }
 
     @staticmethod
-    def normalize_govee(data, device_name):
+    def normalize_govee(data, device_id, device_name):
+        """Normalize Govee API telemetry."""
+
         payload = data.get("payload", {})
 
         capabilities = {}
 
         for capability in payload.get("capabilities", []):
+
             instance = capability.get("instance")
             value = capability.get("state", {}).get("value")
 
-            capabilities[instance] = value
+            if instance:
+                capabilities[instance] = value
 
         return {
-            "id": payload.get("device"),
+            "id": device_id,
             "name": device_name,
             "online": capabilities.get("online"),
             "values": {
@@ -61,7 +69,9 @@ class DataNormalizer:
 
                 "color_rgb": capabilities.get("colorRgb"),
 
-                "color_temperature_k": capabilities.get("colorTemperatureK"),
+                "color_temperature_k": capabilities.get(
+                    "colorTemperatureK"
+                ),
 
                 "light_scene": capabilities.get("lightScene"),
 
