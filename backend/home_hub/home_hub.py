@@ -19,6 +19,7 @@ from normalization.data_normalizer import DataNormalizer
 from device_registry import DeviceRegistry
 
 import json
+import uuid
 
 
 class HomeHub:
@@ -196,6 +197,19 @@ class HomeHub:
         self.start_device_connections()
 
         print("[HUB] Home Hub started")
+
+        # TEST: my lightbulb changes brightness!!!
+
+        govee = self.device_registry.get_device(
+            "E3:0D:D4:AD:FC:D0:E4:D2"
+        )
+
+        self.control_device(
+            device=govee,
+            capability_type="devices.capabilities.range",
+            instance="brightness",
+            value=1
+        )
 
     # ==========================================
     # Cloud forwarding
@@ -477,6 +491,42 @@ class HomeHub:
                     )
 
             self.stop_event.wait(3)
+
+    # ==========================================
+    # Write to Device
+    # ==========================================
+
+    def control_device(
+        self,
+        device,
+        capability_type,
+        instance,
+        value
+    ):
+        try:
+            response = self.http_client.request(
+                device,
+                "control_device",
+                {
+                    "sku": device.sku,
+                    "device_id": device.device_id,
+                    "request_id": uuid.uuid4().hex,
+                    "capability_type": capability_type,
+                    "instance": instance,
+                    "value": value
+                }
+            )
+
+            print(
+                f"[HUB] Sent command to {device.name}: "
+                f"{instance} = {value}"
+            )
+
+            return response
+
+        except Exception as e:
+            print(f"[HUB] Failed to control {device.name}: {e}")
+            return None
 
     # ==========================================
     # Shutdown

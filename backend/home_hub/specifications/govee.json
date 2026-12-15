@@ -21,6 +21,22 @@
                     "device": "{device_id}"
                 }
             }
+        },
+        "control_device": {
+        "method": "POST",
+        "path": "/router/api/v1/device/control",
+        "body": {
+            "requestId": "{request_id}",
+            "payload": {
+            "sku": "{sku}",
+            "device": "{device_id}",
+            "capability": {
+                "type": "{capability_type}",
+                "instance": "{instance}",
+                "value": "{value}"
+            }
+            }
+        }
         }
     },
     "success": {

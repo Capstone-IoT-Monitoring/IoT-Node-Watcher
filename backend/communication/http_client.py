@@ -84,7 +84,6 @@ class HTTPClient(DeviceCommunication):
         return headers
 
     def _replace_parameters(self, value, parameters):
-        """Replace dynamic values recursively in request bodies."""
 
         if isinstance(value, dict):
             return {
@@ -99,6 +98,12 @@ class HTTPClient(DeviceCommunication):
             ]
 
         if isinstance(value, str):
+            if value.startswith("{") and value.endswith("}"):
+                parameter = value[1:-1]
+
+                if parameter in parameters:
+                    return parameters[parameter]
+
             return value.format(**parameters)
 
         return value
