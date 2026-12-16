@@ -1,11 +1,8 @@
 **/__pycache__/
 .venv/
-<<<<<<< Updated upstream
 *.db
 .env
 package/
 lambda.zip
 .pytest_cache/
-=======
-*.db
->>>>>>> Stashed changes
+.docker-ecr/
