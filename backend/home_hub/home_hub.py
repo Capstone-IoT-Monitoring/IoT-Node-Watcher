@@ -6,8 +6,10 @@ import copy
 
 import sys
 from pathlib import Path
+from dotenv import load_dotenv
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(Path(__file__).resolve().parent / ".env")
 sys.path.insert(0, str(BACKEND_DIR))
 
 from communication.device_connection import DeviceConnection
@@ -40,7 +42,7 @@ class HomeHub:
         )
 
         self.mqtt_client = MQTTClient(
-            message_handler=self.process_sonoff
+            message_handler=self.process_mqtt
         )
 
         self.data_normalizer = DataNormalizer()
@@ -48,7 +50,7 @@ class HomeHub:
         self.stop_event = threading.Event()
 
         self.http_threads = []
-        self.govee_thread = None
+        self.api_threads = []
 
         # ======================================
         # Communication clients
@@ -59,7 +61,7 @@ class HomeHub:
         )
 
         self.mqtt_client = MQTTClient(
-            message_handler=self.process_sonoff
+            message_handler=self.process_mqtt
         )
 
         # ======================================
@@ -129,7 +131,6 @@ class HomeHub:
     def start_device_connections(self):
 
         mqtt_started = False
-        govee_devices_found = False
 
         for device in self.device_registry.get_all_devices():
 
@@ -161,29 +162,18 @@ class HomeHub:
             # Vendor API devices
             elif device.protocol == "api":
 
-                print(
-                    f"[HUB] Registering API device: {device.name}"
-                )
+                print(f"[HUB] Starting API polling for {device.name}")
 
                 self.http_client.connect(device)
 
-                if device.vendor.lower() == "govee":
-                    govee_devices_found = True
+                thread = threading.Thread(
+                    target=self.poll_api,
+                    args=(device,),
+                    daemon=True
+                )
 
-                else:
-                    print(
-                        f"[HUB] Unsupported API vendor: {device.vendor}"
-                    )
-
-        # Start Govee polling if Govee devices exist
-        if govee_devices_found:
-
-            self.govee_thread = threading.Thread(
-                target=self.poll_govee,
-                daemon=True
-            )
-
-            self.govee_thread.start()
+                self.api_threads.append(thread)
+                thread.start()
 
 
     def start(self):
@@ -374,104 +364,62 @@ class HomeHub:
             self.stop_event.wait(3)
 
 
-    # ==========================================
-    # Sonoff MQTT integration
-    # ==========================================
+    def process_mqtt(self, payload, topic):
+        """Process incoming MQTT telemetry."""
 
-    def process_sonoff(self, payload, topic):
-        """Process incoming Sonoff MQTT telemetry."""
-
-        thing_list = payload.get("data", {}).get("thingList", [])
-
-        if not thing_list:
-            print("[SONOFF] No devices found in payload.", flush=True)
-            return
-
-        # Expected topic: iot/sensors/{device_id}/telemetry
         topic_parts = topic.split("/")
 
         if len(topic_parts) < 4:
-            print(f"[SONOFF] Invalid MQTT topic: {topic}", flush=True)
+            print(f"[MQTT] Invalid MQTT topic: {topic}", flush=True)
             return
 
         device_id = topic_parts[2]
-
         device = self.device_registry.get_device(device_id)
 
         if not device:
-            print(
-                f"[SONOFF] Device {device_id} is not registered.",
-                flush=True
-            )
+            print(f"[MQTT] Device {device_id} is not registered.", flush=True)
             return
 
-        for thing in thing_list:
+        vendor = device.vendor.lower()
 
-            item_data = thing.get("itemData", {})
+        if vendor == "sonoff":
+            thing_list = payload.get("data", {}).get("thingList", [])
 
-            print(
-                f"[SONOFF] Processing device: {device.name} ({device_id})",
-                flush=True
-            )
+            for thing in thing_list:
+                item_data = thing.get("itemData", {})
 
-            normalized_data = self.data_normalizer.normalize_sonoff(
-                item_data,
-                device.device_id,
-                device.name
-            )
+                normalized_data = self.data_normalizer.normalize_sonoff(
+                    item_data,
+                    device.device_id,
+                    device.name
+                )
 
-            print(
-                f"[SONOFF] Normalized telemetry: {normalized_data}",
-                flush=True
-            )
+                self.process_telemetry(normalized_data)
 
-            self.process_telemetry(normalized_data)
+        else:
+            print(f"[MQTT] No MQTT handler for vendor: {vendor}", flush=True)
 
-    # ==========================================
-    # Sonoff commands
-    # ==========================================
-
-    def control_sonoff(self, command: str):
-        """Send relay commands through MQTT."""
-
-        if command not in ("on", "off"):
-            print("[HUB] Invalid Sonoff command", flush=True)
-            return
-
+    def control_mqtt(self, command: dict):
+        """Send a command through MQTT."""
         self.mqtt_client.publish_command(command)
 
     # ==========================================
-    # Govee
+    # API integration
     # ==========================================
 
-    def poll_govee(self):
-        """Periodically retrieve Govee device states."""
+    def poll_api(self, device):
 
-        print("[GOVEE] Starting API polling...", flush=True)
+        print(f"[API] Starting polling for {device.name}")
 
         while not self.stop_event.is_set():
 
-            govee_devices = [
-                device
-                for device in self.device_registry.get_all_devices()
-                if device.protocol == "api"
-                and device.vendor.lower() == "govee"
-            ]
-
-            for device in govee_devices:
-
-                try:
-                    print(
-                        f"[GOVEE] Polling device: {device.name}",
-                        flush=True
-                    )
+            try:
+                if device.vendor.lower() == "govee":
 
                     response = self.http_client.request(
                         device,
                         "get_device_state",
-                        {
-                            "sku": device.sku
-                        }
+                        {"sku": device.sku}
                     )
 
                     normalized_data = self.data_normalizer.normalize_govee(
@@ -483,12 +431,11 @@ class HomeHub:
                     if normalized_data:
                         self.process_telemetry(normalized_data)
 
-                except Exception as error:
-                    print(
-                        f"[GOVEE] Polling failed for "
-                        f"{device.name}: {error}",
-                        flush=True
-                    )
+                else:
+                    print(f"[API] No integration configured for {device.vendor}")
+
+            except Exception as error:
+                print(f"[API] Polling failed for {device.name}: {error}")
 
             self.stop_event.wait(3)
 
@@ -545,10 +492,10 @@ class HomeHub:
             if thread.is_alive():
                 thread.join(timeout=5)
 
-        # Stop Govee polling thread
-        if self.govee_thread is not None:
-            if self.govee_thread.is_alive():
-                self.govee_thread.join(timeout=5)
+        # Stop all API polling threads
+        for thread in self.api_threads:
+            if thread.is_alive():
+                thread.join(timeout=5)
 
         # Disconnect communication clients
         self.http_client.disconnect()

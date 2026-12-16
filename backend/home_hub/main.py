@@ -1,8 +1,12 @@
 import time
 from home_hub import HomeHub
-
+from dotenv import load_dotenv
+from pathlib import Path
 
 def main():
+    env_path = Path(__file__).resolve().parent / ".env"
+    load_dotenv(env_path)
+
     hub = HomeHub()
 
     try:
