@@ -5,14 +5,14 @@
       "name": "Test Smart Plug",
       "vendor": "shelly",
       "protocol": "http",
-      "endpoint": "http://mock-shelly:8001/v2/devices/api/get"
+      "endpoint": "http://127.0.0.1:8001/v2/devices/api/get"
     },
     {
         "id": "10018a2b3c",
         "name": "Sonoff THR316",
         "vendor": "sonoff",
         "protocol": "mqtt",
-        "broker": "mosquitto",
+        "broker": "127.0.0.1",
         "port": 1883,
         "telemetry_topic": "iot/sensors/+/telemetry",
         "command_topic": "iot/sensors/10018a2b3c/command"

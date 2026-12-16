@@ -10,7 +10,7 @@ import paho.mqtt.client as mqtt
 from sonoff_device import SonoffDevice
 
 
-MQTT_BROKER = os.getenv("MQTT_BROKER", "mosquitto")
+MQTT_BROKER = os.getenv("MQTT_BROKER", "127.0.0.1")
 MQTT_PORT = int(os.getenv("MQTT_PORT", 1883))
 
 DEVICE_ID = "10018a2b3c"
