@@ -7,6 +7,10 @@ credentials
 
 *.pem
 *.key
+*.crt
+*.srl
+*.cnf
+*.csr
 
 __pycache__/
 *.py[cod]

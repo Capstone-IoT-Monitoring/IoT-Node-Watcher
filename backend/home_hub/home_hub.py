@@ -30,7 +30,7 @@ class HomeHub:
 
         self.receiver_url = os.getenv(
             "RECEIVER_URL",
-            "http://iot-receiver-lb-1092112378.ca-central-1.elb.amazonaws.com/sensor"
+            "https://iot-receiver.home.arpa/sensor"
         )
 
         # Device registry
@@ -209,10 +209,19 @@ class HomeHub:
         """Forward normalized telemetry to the cloud receiver."""
 
         try:
+            if not device.get("id"):
+                print("[CLOUD] ERROR: Telemetry missing device ID:", device)
+                return False
+            
             response = requests.post(
                 self.receiver_url,
                 json=device,
-                timeout=5
+                verify=str(
+                    Path(__file__).resolve().parent
+                    / "certificates"
+                    / "private-ca.crt"
+                ),
+                timeout=10
             )
 
             response.raise_for_status()
@@ -226,13 +235,7 @@ class HomeHub:
             return True
 
         except requests.RequestException as error:
-
-            print(
-                "[CLOUD] Forwarding failed:",
-                error,
-                flush=True
-            )
-
+            print("[CLOUD] Forwarding failed:", error, flush=True)
             return False
 
     # ==========================================
