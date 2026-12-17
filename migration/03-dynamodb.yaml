@@ -1,0 +1,49 @@
+
+AWSTemplateFormatVersion: "2010-09-09"
+Description: DynamoDB tables for the IoT monitoring receiver
+
+Resources:
+  IoTSensorData:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: IoTSensorData
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: received_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+        - AttributeName: received_at
+          KeyType: RANGE
+      TableClass: STANDARD
+      DeletionProtectionEnabled: false
+
+  IoTHistoricalData:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: IoTHistoricalData
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: device_id
+          AttributeType: S
+        - AttributeName: hour
+          AttributeType: S
+      KeySchema:
+        - AttributeName: device_id
+          KeyType: HASH
+        - AttributeName: hour
+          KeyType: RANGE
+      TableClass: STANDARD
+      DeletionProtectionEnabled: false
+
+Outputs:
+  IoTSensorDataTableName:
+    Description: Current sensor data table
+    Value: !Ref IoTSensorData
+
+  IoTHistoricalDataTableName:
+    Description: Historical sensor data table
+    Value: !Ref IoTHistoricalData

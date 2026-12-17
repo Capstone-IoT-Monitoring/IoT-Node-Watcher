@@ -5,7 +5,7 @@
       "name": "Test Smart Plug",
       "vendor": "shelly",
       "protocol": "http",
-      "endpoint": "http://127.0.0.1:8001/v2/devices/api/get"
+      "endpoint": "http://192.168.2.240:8001/v2/devices/api/get"
     },
     {
         "id": "10018a2b3c",

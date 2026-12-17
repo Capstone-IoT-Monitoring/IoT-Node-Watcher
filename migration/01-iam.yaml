@@ -1,0 +1,50 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+Description: IAM resources for IoT Cloud Receiver
+
+Resources:
+
+  IoTReceiverEC2Role:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: IoTReceiverEC2Role
+      Path: /
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly
+
+      Policies:
+        - PolicyName: IoTCurrentSensorDataWritePolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                Resource: !Sub arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/IoTSensorData
+
+  IoTReceiverInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      InstanceProfileName: IoTReceiverEC2Role
+      Path: /
+      Roles:
+        - !Ref IoTReceiverEC2Role
+
+Outputs:
+
+  RoleArn:
+    Value: !GetAtt IoTReceiverEC2Role.Arn
+
+  InstanceProfileArn:
+    Value: !GetAtt IoTReceiverInstanceProfile.Arn
+
+  InstanceProfileName:
+    Value: !Ref IoTReceiverInstanceProfile

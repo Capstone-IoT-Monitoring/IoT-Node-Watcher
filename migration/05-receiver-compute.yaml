@@ -1,0 +1,96 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+Description: IoT receiver compute infrastructure
+
+Resources:
+  IoTReceiverTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: iot-receiver-asg-tg
+      VpcId: vpc-01e093327a6f28bd5
+      Protocol: HTTP
+      Port: 8000
+      TargetType: instance
+      HealthCheckEnabled: true
+      HealthCheckProtocol: HTTP
+      HealthCheckPort: '8000'
+      HealthCheckPath: /
+      HealthCheckIntervalSeconds: 30
+      HealthCheckTimeoutSeconds: 5
+      HealthyThresholdCount: 5
+      UnhealthyThresholdCount: 5
+      Matcher:
+        HttpCode: '200'
+
+  IoTReceiverLaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateName: iot-receiver-template
+      LaunchTemplateData:
+        ImageId: ami-0fdababfa12184397
+        InstanceType: t2.nano
+        IamInstanceProfile:
+          Name: IoTReceiverEC2Role
+        SecurityGroupIds:
+          - sg-0fa89c15b50e8023a
+        UserData:
+          Fn::Base64: !Sub |
+            #!/bin/bash
+            set -euxo pipefail
+
+            dnf update -y
+            dnf install -y docker
+
+            systemctl enable docker
+            systemctl start docker
+
+            aws ecr get-login-password --region ca-central-1 |
+              docker login --username AWS --password-stdin 583534901197.dkr.ecr.ca-central-1.amazonaws.com
+
+            docker pull 583534901197.dkr.ecr.ca-central-1.amazonaws.com/iot-cloud-receiver:latest
+
+            docker run -d \
+              --name receiver \
+              --restart unless-stopped \
+              -p 8000:8000 \
+              583534901197.dkr.ecr.ca-central-1.amazonaws.com/iot-cloud-receiver:latest
+
+  IoTReceiverAutoScalingGroup:
+    Type: AWS::AutoScaling::AutoScalingGroup
+    Properties:
+      AutoScalingGroupName: iot-receiver-asg-1
+      MinSize: '1'
+      MaxSize: '3'
+      DesiredCapacity: '1'
+      HealthCheckType: EC2
+      HealthCheckGracePeriod: 180
+      VPCZoneIdentifier:
+        - subnet-0707bc5dc1bce89fe
+        - subnet-0368970b65cb54aed
+      LaunchTemplate:
+        LaunchTemplateId: !Ref IoTReceiverLaunchTemplate
+        Version: !GetAtt IoTReceiverLaunchTemplate.LatestVersionNumber
+      TargetGroupARNs:
+        - !Ref IoTReceiverTargetGroup
+
+  IoTReceiverScalingPolicy:
+    Type: AWS::AutoScaling::ScalingPolicy
+    Properties:
+      AutoScalingGroupName: !Ref IoTReceiverAutoScalingGroup
+      PolicyType: TargetTrackingScaling
+      EstimatedInstanceWarmup: 180
+      TargetTrackingConfiguration:
+        PredefinedMetricSpecification:
+          PredefinedMetricType: ASGAverageCPUUtilization
+        TargetValue: 50.0
+        DisableScaleIn: false
+
+Outputs:
+  LaunchTemplateId:
+    Value: !Ref IoTReceiverLaunchTemplate
+
+  TargetGroupArn:
+    Value: !Ref IoTReceiverTargetGroup
+
+  AutoScalingGroupName:
+    Value: !Ref IoTReceiverAutoScalingGroup

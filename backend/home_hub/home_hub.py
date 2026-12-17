@@ -30,7 +30,7 @@ class HomeHub:
 
         self.receiver_url = os.getenv(
             "RECEIVER_URL",
-            "http://iot-receiver-lb-1390554098.ca-central-1.elb.amazonaws.com/sensor"
+            "http://iot-receiver-lb-1092112378.ca-central-1.elb.amazonaws.com/sensor"
         )
 
         # Device registry
