@@ -1,3 +1,5 @@
+# { "device_id": "temp-01", "metric": "temperature", "value": 35}
+
 from fastapi import APIRouter, HTTPException
 
 from domain.exceptions import AlertNotFound, InvalidAlertTransition
