@@ -45,3 +45,21 @@ def test_disabled_rule_is_ignored():
 def test_reading_without_device_id_is_rejected():
     engine, _ = make_engine()
     assert engine.evaluate(reading(35, device_id="")) == []
+
+# --- Anomaly detection: physically impossible readings = sensor fault ---
+def test_impossible_value_creates_sensor_fault():
+    engine, repo = make_engine()
+    alerts = engine.evaluate(reading(500))
+    assert len(alerts) == 1
+    assert alerts[0].title == "Sensor Fault"
+    assert "possible sensor fault" in alerts[0].message
+    assert repo.find_all_active() == alerts
+def test_sensor_fault_skips_normal_rules():
+    engine, _ = make_engine()
+    alerts = engine.evaluate(reading(500))
+    assert all(a.rule_id != "r1" for a in alerts)
+def test_repeated_sensor_fault_is_not_raised_again():
+    engine, repo = make_engine()
+    engine.evaluate(reading(500))
+    assert engine.evaluate(reading(600)) == []
+    assert len(repo.find_all_active()) == 1
